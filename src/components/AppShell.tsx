@@ -29,6 +29,12 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+        <nav className="nav-testing" aria-label="Testing tools">
+          <span className="nav-group-label">Testing</span>
+          <NavLink to="/snapshot" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+            Model snapshot
+          </NavLink>
+        </nav>
       </aside>
       <div className="main">
         <Outlet />

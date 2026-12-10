@@ -9,7 +9,9 @@ import { LocationsPage } from './pages/locations/LocationsPage'
 import { MetricDetailPage } from './pages/metrics/MetricDetailPage'
 import { MetricEditorPage } from './pages/metrics/MetricEditorPage'
 import { MetricsPage } from './pages/metrics/MetricsPage'
+import { ModelSnapshotPage } from './pages/snapshot/ModelSnapshotPage'
 import { RawLocationMatcherPage } from './pages/sources/RawLocationMatcherPage'
+import { SourceCoverageDetailsPage } from './pages/sources/SourceCoverageDetailsPage'
 import { SourceDetailPage } from './pages/sources/SourceDetailPage'
 import { SourcesPage } from './pages/sources/SourcesPage'
 import { TableDetailPage } from './pages/tables/TableDetailPage'
@@ -66,6 +68,7 @@ export default function App() {
           <Route path="sources" element={<SourcesPage />} />
           <Route path="sources/raw-locations" element={<RawLocationMatcherPage parent="sources" />} />
           <Route path="sources/:sourceId" element={<SourceDetailPage />} />
+          <Route path="sources/:sourceId/coverage" element={<SourceCoverageDetailsPage />} />
           <Route path="metrics" element={<MetricsPage />} />
           <Route path="metrics/new" element={<MetricEditorPage />} />
           <Route path="metrics/:metricId" element={<MetricDetailPage />} />
@@ -82,6 +85,7 @@ export default function App() {
               </Suspense>
             )}
           />
+          <Route path="snapshot" element={<ModelSnapshotPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

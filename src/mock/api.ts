@@ -12,6 +12,7 @@ import type {
   MetricWriteResult,
   RawLocationsOverview,
   RawLocationView,
+  SourceCoverage,
   SourceDetail,
   SourceOption,
   SourceSummary,
@@ -30,7 +31,7 @@ import { mappingId } from './generate'
 import { getModel } from './store'
 import type { CdmTable, LocationMapping, MatchConfidence, MemoryModel, Metric, MetricBinding, TableColumn } from './types'
 
-const CONFIDENCE_RANK: Record<MatchConfidence, number> = { high: 0, medium: 1 }
+const CONFIDENCE_RANK: Record<MatchConfidence, number> = { high: 0, medium: 1, low: 2 }
 
 function requireSource(model: MemoryModel, sourceId: string): Source {
   const source = model.sources.find(item => item.id === sourceId)
@@ -53,6 +54,8 @@ function suggestionsFor(model: MemoryModel, sourceId: string, externalId: string
       location_name: locationName(model, item.location_id),
       confidence: item.confidence ?? 'medium',
       signals: [...item.signals],
+      shared_words: [...item.shared_words],
+      name_shared_words: [...item.name_shared_words],
     }))
     .sort((a, b) =>
       CONFIDENCE_RANK[a.confidence] - CONFIDENCE_RANK[b.confidence] || a.location_name.localeCompare(b.location_name),
@@ -289,6 +292,7 @@ export function getSourceDetail(sourceId: string): Promise<SourceDetail> {
       description: source.description,
       columns_available: [...source.columns_available],
       unmatched_sales: unmatchedSales,
+      locations_with_gaps: source.coverage.filter(entry => entry.days.some(day => day.status !== 'received')).length,
       metrics: metrics.map(metric => ({ id: metric.id, name: metric.name })),
       tables: tablesFedBySource(model, source.id).map(table => ({
         id: table.id,
@@ -313,6 +317,42 @@ export function listSourceOptions(): Promise<SourceOption[]> {
       status_reason: source.status_reason,
       columns_available: [...source.columns_available],
     }))
+  })
+}
+
+export function getSourceCoverage(sourceId: string): Promise<SourceCoverage> {
+  return withLatency(() => {
+    const model = getModel()
+    const source = requireSource(model, sourceId)
+    const window = [...new Set(source.coverage.flatMap(entry => entry.days.map(day => day.date)))].sort()
+    const reported = new Set(source.coverage.map(entry => entry.location_id))
+    const rows = source.coverage.map(entry => {
+      const location = model.locations.find(item => item.id === entry.location_id)
+      const days = [...entry.days].sort((a, b) => a.date.localeCompare(b.date))
+      return {
+        location_id: entry.location_id,
+        location_name: location?.name ?? entry.location_id,
+        city: location?.city ?? '',
+        state: location?.state ?? '',
+        is_active: location?.is_active ?? true,
+        days: days.map(day => ({ date: day.date, status: day.status })),
+        received: days.filter(day => day.status === 'received').length,
+        partial: days.filter(day => day.status === 'partial').length,
+        missing: days.filter(day => day.status === 'missing').length,
+      }
+    })
+    return {
+      source_id: source.id,
+      source_name: source.name,
+      status: source.status,
+      status_reason: source.status_reason,
+      last_sync_at: source.last_sync_at,
+      window,
+      rows,
+      unreported: model.locations
+        .filter(location => !reported.has(location.id))
+        .map(location => ({ id: location.id, name: location.name })),
+    }
   })
 }
 
@@ -408,6 +448,8 @@ function applyMatch(model: MemoryModel, source: Source, plan: PlannedMatch): voi
     status: 'matched',
     confidence: null,
     signals: [],
+    shared_words: [],
+    name_shared_words: [],
   })
 }
 

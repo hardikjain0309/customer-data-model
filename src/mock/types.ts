@@ -1,9 +1,12 @@
 import type { Location, Source } from '../model'
 
-export type MatchConfidence = 'high' | 'medium'
+export type MatchConfidence = 'high' | 'medium' | 'low'
 
-/** Which parts of the raw address agreed with the location. */
-export type MatchSignal = 'address' | 'street' | 'city'
+/**
+ * Which parts of the raw location agreed with the location's address. `words` and `name_words` mean
+ * only individual words of the raw address or the raw name did.
+ */
+export type MatchSignal = 'address' | 'street' | 'city' | 'words' | 'name_words'
 
 /**
  * A link from one raw location on one source to one canonical location.
@@ -20,6 +23,10 @@ export interface LocationMapping {
   /** Kept when a suggestion is matched, so removing the match restores the suggestion. Null when picked by hand. */
   confidence: MatchConfidence | null
   signals: MatchSignal[]
+  /** For a `words` signal, the words both addresses share. Empty otherwise. */
+  shared_words: string[]
+  /** For a `name_words` signal, the words of the raw name found in the location's address. Empty otherwise. */
+  name_shared_words: string[]
 }
 
 /** Derived per raw location, never stored. */

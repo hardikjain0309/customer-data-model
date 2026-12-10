@@ -32,15 +32,28 @@ export function LocationsPage() {
     }
   }
 
+  /** Null until known, so the button does not jump between header and callout while loading. */
+  const unmatched = snapshot.data ? snapshot.data.raw_location_count - snapshot.data.matched_count : null
+  const matcherButton = <Link className="button-link" to="/locations/raw-locations">Open Raw Location Matcher</Link>
+
   return (
     <main className="content">
       <PageHeader
         title="Locations"
         subtitle="Canonical restaurants. Unmatch a raw location here. Change its match from the source details or the raw location matcher."
-        actions={<Link className="button-link" to="/locations/raw-locations">Open Raw Location Matcher</Link>}
+        actions={unmatched === 0 ? matcherButton : undefined}
       />
-      {snapshot.data ? (
-        <MatcherCallout unmatched={snapshot.data.raw_location_count - snapshot.data.matched_count} total={snapshot.data.raw_location_count} />
+      {unmatched !== null && unmatched > 0 ? (
+        <div className="callout" role="status">
+          <div>
+            <h2>{unmatched} of {snapshot.data?.raw_location_count} raw locations are not matched to a location</h2>
+            <p>
+              Their sales count toward no restaurant. Match them across every source at once, using suggestions
+              ranked by address.
+            </p>
+          </div>
+          {matcherButton}
+        </div>
       ) : null}
       <EffectNote effects={effects} />
       {actionError ? <ErrorState message={actionError} /> : null}
@@ -109,26 +122,5 @@ export function LocationsPage() {
         </div>
       ) : null}
     </main>
-  )
-}
-
-/** Matching happens across sources in the matcher; this page only shows the result. */
-function MatcherCallout({ unmatched, total }: { unmatched: number; total: number }) {
-  const done = unmatched === 0
-  return (
-    <div className={done ? 'callout callout-done' : 'callout'}>
-      <div>
-        <h2>
-          {done
-            ? 'Every raw location is matched'
-            : `${unmatched} of ${total} raw locations are not matched to a location`}
-        </h2>
-        <p>
-          {done
-            ? 'Review matches across every source at once in the Raw Location Matcher.'
-            : 'Their sales count toward no restaurant. Match them across every source at once, using suggestions ranked by address.'}
-        </p>
-      </div>
-    </div>
   )
 }

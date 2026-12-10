@@ -52,7 +52,11 @@ export function SourcesPage() {
                     <SourceStatusPill status={source.status} />
                     <div className="subline">{source.status_reason}</div>
                   </td>
-                  <td>{source.locations_covered} / {source.locations_total}</td>
+                  <td>
+                    <Link to={`/sources/${source.id}/coverage`} aria-label={`Daily coverage for ${source.name}`}>
+                      {source.locations_covered} / {source.locations_total}
+                    </Link>
+                  </td>
                   <td>
                     <span className="cell-with-icon">
                       {source.matched_count} / {source.raw_location_count}

@@ -20,7 +20,7 @@ export function DashboardPage() {
       {snapshot.data && snapshot.data.sources_with_unmatched_count > 0 ? (
         <Alert>
           {sourcesWithUnmatched(snapshot.data.sources_with_unmatched_count)}.{' '}
-          <Link to="/sources">Change them here</Link>
+          <Link to="/locations/raw-locations">Match them in the Raw Location Matcher</Link>
         </Alert>
       ) : null}
       {snapshot.data && snapshot.data.stale_source_count > 0 ? (

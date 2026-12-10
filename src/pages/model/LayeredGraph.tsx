@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 export type GraphTone = 'default' | 'bad' | 'warn' | 'muted'
-export type EdgeTone = 'default' | 'good' | 'warn' | 'manual'
+export type EdgeTone = 'default' | 'good' | 'warn' | 'low' | 'manual'
 
 export interface GraphNode {
   id: string
@@ -55,6 +55,7 @@ const EDGE_COLORS: Record<EdgeTone, string> = {
   default: '#8c959f',
   good: '#2da44e',
   warn: '#bf8700',
+  low: '#e16f24',
   manual: '#57606a',
 }
 

@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { locationsService, mappingsService, metricsService, sourcesService, tablesService } from '../../api'
-import type { LocationOption, MetricView, RawLocationsOverview, SourceOption, TableView } from '../../api'
+import type { LocationOption, MatchConfidence, MetricView, RawLocationsOverview, SourceOption, TableView } from '../../api'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { formatSystemType } from '../../utils/format'
 import { checkFormula } from '../../utils/formula'
 import { useAsync } from '../../utils/useAsync'
-import { LayeredGraph, type GraphColumn, type GraphEdge } from './LayeredGraph'
+import { LayeredGraph, type EdgeTone, type GraphColumn, type GraphEdge } from './LayeredGraph'
 
 type View = 'locations' | 'tables'
 
@@ -47,6 +47,8 @@ export function ModelVisualizerPage() {
 }
 
 type MatchFilter = 'matched' | 'unmatched'
+
+const CONFIDENCE_EDGE: Record<MatchConfidence, EdgeTone> = { high: 'good', medium: 'warn', low: 'low' }
 
 function LocationsGraph() {
   const overview = useAsync(() => mappingsService.overview(), [])
@@ -97,6 +99,7 @@ function LocationsGraph() {
         <ul className="graph-legend" aria-label="Legend">
           <li><span className="legend-line good" />High confidence</li>
           <li><span className="legend-line warn" />Medium confidence</li>
+          <li><span className="legend-line low" />Low confidence</li>
           <li><span className="legend-line manual" />Picked by hand</li>
           <li><span className="legend-swatch bad" />Unmatched</li>
         </ul>
@@ -141,7 +144,7 @@ export function buildLocationGraph(
         id: `${rawId}>${row.match.location_id}`,
         source: rawId,
         target: `l:${row.match.location_id}`,
-        tone: row.match.confidence === 'high' ? 'good' : row.match.confidence === 'medium' ? 'warn' : 'manual',
+        tone: row.match.confidence ? CONFIDENCE_EDGE[row.match.confidence] : 'manual',
       })
       incoming.set(row.match.location_id, (incoming.get(row.match.location_id) ?? 0) + 1)
     }

@@ -67,7 +67,7 @@ export function LocationCombobox({
                         key={option.id}
                         option={option}
                         selected={option.id === value}
-                        reason={formatSignals(suggestion.signals)}
+                        reason={formatSignals(suggestion.signals, suggestion.shared_words, suggestion.name_shared_words)}
                         confidence={suggestion}
                         onSelect={() => choose(option.id)}
                       />

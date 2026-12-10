@@ -3,7 +3,7 @@ import type { SourceStatus } from '../model'
 import type { MatchConfidence, MetricStatus, RawLocationStatus } from '../mock/types'
 import { formatConfidence } from '../utils/format'
 
-type Tone = 'good' | 'warn' | 'neutral' | 'bad' | 'info'
+type Tone = 'good' | 'warn' | 'low' | 'neutral' | 'bad' | 'info'
 
 export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return <span className={`pill pill-${tone}`}>{children}</span>
@@ -23,6 +23,7 @@ export function MatchStatusPill({ status }: { status: RawLocationStatus }) {
 export function ConfidencePill({ confidence }: { confidence: MatchConfidence | null }) {
   if (confidence === 'high') return <StatusPill tone="good">{formatConfidence(confidence)}</StatusPill>
   if (confidence === 'medium') return <StatusPill tone="warn">{formatConfidence(confidence)}</StatusPill>
+  if (confidence === 'low') return <StatusPill tone="low">{formatConfidence(confidence)}</StatusPill>
   return <StatusPill tone="neutral">No suggestion</StatusPill>
 }
 

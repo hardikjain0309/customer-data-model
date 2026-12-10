@@ -2,6 +2,7 @@ import { Fragment, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { locationsService, sourcesService } from '../../api'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
+import { ErrorIcon } from '../../components/ErrorIcon'
 import { PageHeader } from '../../components/PageHeader'
 import { SourceStatusPill } from '../../components/StatusPill'
 import { formatCadence, formatDateTime, formatMoney, formatSystemType } from '../../utils/format'
@@ -68,9 +69,22 @@ export function SourceDetailPage() {
             <span className="subline">{detail.status_reason}</span>
           </dd>
         </div>
-        <div>
+        <div className={detail.locations_with_gaps > 0 ? 'fact-warning' : undefined}>
           <dt>Coverage</dt>
-          <dd>{detail.locations_covered} / {detail.locations_total} locations</dd>
+          <dd>
+            {detail.locations_covered} / {detail.locations_total} locations
+            {detail.locations_with_gaps > 0 ? (
+              <span className="fact-flag">
+                <ErrorIcon tone="warning" />
+                {detail.locations_with_gaps} {detail.locations_with_gaps === 1 ? 'location has' : 'locations have'} gaps
+              </span>
+            ) : (
+              <span className="subline">No gaps in the last 14 days</span>
+            )}
+            <Link className="button-link ghost fact-action" to={`/sources/${detail.id}/coverage`}>
+              View daily coverage →
+            </Link>
+          </dd>
         </div>
         <div>
           <dt>Matched</dt>

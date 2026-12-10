@@ -1,4 +1,4 @@
-import type { SourceStatus, SystemType } from '../model'
+import type { CoverageDayStatus, SourceStatus, SystemType } from '../model'
 import type { MatchConfidence, MatchSignal, MetricStatus, RawLocationStatus } from '../mock/types'
 
 export type { MatchConfidence, MatchSignal, RawLocationStatus }
@@ -83,6 +83,8 @@ export interface MatchSuggestionView {
   location_name: string
   confidence: MatchConfidence
   signals: MatchSignal[]
+  shared_words: string[]
+  name_shared_words: string[]
 }
 
 export interface RawLocationView {
@@ -131,6 +133,8 @@ export interface SourceDetail extends SourceSummary {
   columns_available: string[]
   /** Last-30-day sales on raw locations that are not matched. */
   unmatched_sales: number
+  /** Reported locations that missed, or only partly sent, at least one day in the coverage window. */
+  locations_with_gaps: number
   metrics: NamedRef[]
   tables: SourceTableRef[]
   raw_locations: RawLocationView[]
@@ -166,6 +170,36 @@ export interface MetricInput {
 
 export interface MetricWriteResult extends WriteResult {
   metric_id: string
+}
+
+export interface CoverageDayView {
+  date: string
+  status: CoverageDayStatus
+}
+
+export interface CoverageRowView {
+  location_id: string
+  location_name: string
+  city: string
+  state: string
+  is_active: boolean
+  days: CoverageDayView[]
+  received: number
+  partial: number
+  missing: number
+}
+
+export interface SourceCoverage {
+  source_id: string
+  source_name: string
+  status: SourceStatus
+  status_reason: string
+  last_sync_at: string
+  /** Every date in the window, oldest first. */
+  window: string[]
+  rows: CoverageRowView[]
+  /** Locations this source sends nothing for at all. */
+  unreported: NamedRef[]
 }
 
 export interface MetricBindingView {

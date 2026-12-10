@@ -16,13 +16,14 @@ interface Draft {
   auto: boolean
 }
 
-type Category = 'high' | 'medium' | 'manual' | 'none' | 'matched'
+type Category = 'high' | 'medium' | 'low' | 'manual' | 'none' | 'matched'
 type Filter = 'all' | Category
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'high', label: 'High selected' },
   { id: 'medium', label: 'Medium selected' },
+  { id: 'low', label: 'Low selected' },
   { id: 'manual', label: 'Picked by hand' },
   { id: 'none', label: 'Nothing selected' },
   { id: 'matched', label: 'Matched' },
@@ -112,7 +113,7 @@ export function RawLocationsMatcher({
   )
 
   const counts = useMemo(() => {
-    const result: Record<Filter, number> = { all: scoped.length, high: 0, medium: 0, manual: 0, none: 0, matched: 0 }
+    const result: Record<Filter, number> = { all: scoped.length, high: 0, medium: 0, low: 0, manual: 0, none: 0, matched: 0 }
     for (const row of scoped) result[categories.get(rowKey(row)) ?? 'none'] += 1
     return result
   }, [scoped, categories])
@@ -131,10 +132,10 @@ export function RawLocationsMatcher({
   const selectedRows = rows.filter(row => selection.has(rowKey(row)))
   const selectedSourceCount = new Set(selectedRows.map(row => row.source_id)).size
   const hiddenSelected = selectedRows.length - selectedVisible.length
-  const breakdown = { high: 0, medium: 0, manual: 0 }
+  const breakdown = { high: 0, medium: 0, low: 0, manual: 0 }
   for (const row of selectedRows) {
     const category = categories.get(rowKey(row))
-    if (category === 'high' || category === 'medium' || category === 'manual') breakdown[category] += 1
+    if (category === 'high' || category === 'medium' || category === 'low' || category === 'manual') breakdown[category] += 1
   }
 
   function changeFilter(next: Filter) {
@@ -298,6 +299,7 @@ export function RawLocationsMatcher({
               {[
                 breakdown.high ? `${breakdown.high} high` : null,
                 breakdown.medium ? `${breakdown.medium} medium` : null,
+                breakdown.low ? `${breakdown.low} low` : null,
                 breakdown.manual ? `${breakdown.manual} picked by hand` : null,
                 hiddenSelected > 0 ? `${hiddenSelected} hidden by search` : null,
               ].filter(Boolean).join(' · ')}

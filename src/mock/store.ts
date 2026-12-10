@@ -13,6 +13,11 @@ export function hydrate(next: MemoryModel): void {
   model = next
 }
 
+/** Testing only: swaps the whole session model, discarding every write so far. */
+export function replaceModel(next: MemoryModel): void {
+  model = next
+}
+
 export function getModel(): MemoryModel {
   if (!model) throw new ApiError('Your account is still being set up.')
   return model
