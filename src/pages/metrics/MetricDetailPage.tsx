@@ -34,7 +34,11 @@ export function MetricDetailPage() {
   return (
     <main className="content">
       <Link className="back-link" to="/metrics">Metrics</Link>
-      <PageHeader title={detail.name} subtitle={detail.description} />
+      <PageHeader
+        title={detail.name}
+        subtitle={detail.description}
+        actions={<Link className="button-link" to={`/metrics/${detail.id}/edit`}>Edit</Link>}
+      />
       <p><MetricStatusPill status={detail.status} /></p>
 
       <section>
@@ -85,11 +89,6 @@ export function MetricDetailPage() {
             ))}
           </ol>
         )}
-      </section>
-
-      <section className="panel">
-        <h2>Edit definition</h2>
-        <p>Changing a formula will be done here. A formula can only use columns that source actually has.</p>
       </section>
     </main>
   )

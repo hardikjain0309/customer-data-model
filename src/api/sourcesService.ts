@@ -1,5 +1,5 @@
-import { getSourceDetail, listSourceSummaries } from '../mock/api'
-import type { SourceDetail, SourceSummary } from './types'
+import { getSourceDetail, listSourceOptions, listSourceSummaries } from '../mock/api'
+import type { SourceDetail, SourceOption, SourceSummary } from './types'
 
 export class SourcesService {
   list(): Promise<SourceSummary[]> {
@@ -8,6 +8,10 @@ export class SourcesService {
 
   get(sourceId: string): Promise<SourceDetail> {
     return getSourceDetail(sourceId)
+  }
+
+  options(): Promise<SourceOption[]> {
+    return listSourceOptions()
   }
 }
 

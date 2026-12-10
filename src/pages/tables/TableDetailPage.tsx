@@ -32,7 +32,11 @@ export function TableDetailPage() {
   return (
     <main className="content">
       <Link className="back-link" to="/tables">Tables</Link>
-      <PageHeader title={detail.name} subtitle={detail.description} />
+      <PageHeader
+        title={detail.name}
+        subtitle={detail.description}
+        actions={<Link className="button-link" to={`/tables/${detail.id}/edit`}>Edit</Link>}
+      />
 
       <section>
         <h2>Columns</h2>
@@ -71,11 +75,6 @@ export function TableDetailPage() {
             ))}
           </ul>
         )}
-      </section>
-
-      <section className="panel">
-        <h2>Edit table</h2>
-        <p>Columns are added and removed here. A column refers to one metric.</p>
       </section>
     </main>
   )

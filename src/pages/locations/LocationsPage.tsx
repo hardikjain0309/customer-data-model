@@ -4,8 +4,9 @@ import { locationsService, mappingsService } from '../../api'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { EffectNote } from '../../components/EffectNote'
 import { PageHeader } from '../../components/PageHeader'
-import { MappingStatusPill, StatusPill } from '../../components/StatusPill'
+import { StatusPill } from '../../components/StatusPill'
 import { errorMessage } from '../../utils/apiError'
+import { formatConfidence } from '../../utils/format'
 import { useAsync } from '../../utils/useAsync'
 
 export function LocationsPage() {
@@ -74,8 +75,11 @@ export function LocationsPage() {
                               <Link to={`/sources/${mapping.source_id}`}>{mapping.source_name}</Link>
                               {' · '}
                               {mapping.raw_name}
-                              {' '}
-                              <MappingStatusPill status={mapping.status} confidence={mapping.confidence} />
+                              <span className="subline">
+                                {mapping.confidence
+                                  ? `From a ${formatConfidence(mapping.confidence).toLowerCase()}-confidence suggestion`
+                                  : 'Picked by hand'}
+                              </span>
                             </span>
                             <button
                               type="button"

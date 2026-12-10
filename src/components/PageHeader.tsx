@@ -1,8 +1,13 @@
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+import type { ReactNode } from 'react'
+
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <header className="page-header">
-      <h1>{title}</h1>
-      {subtitle ? <p>{subtitle}</p> : null}
+    <header className={actions ? 'page-header with-actions' : 'page-header'}>
+      <div>
+        <h1>{title}</h1>
+        {subtitle ? <p>{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="page-actions">{actions}</div> : null}
     </header>
   )
 }

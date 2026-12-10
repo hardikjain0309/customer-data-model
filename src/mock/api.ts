@@ -1,19 +1,34 @@
 import type {
   AssignMappingInput,
+  BulkAssignMappingInput,
   DashboardSnapshot,
   LocationOption,
   LocationRow,
+  MatchSuggestionView,
+  MetricBindingInput,
+  MetricInput,
   MetricView,
+  MetricWriteResult,
+  RawLocationView,
   SourceDetail,
+  SourceOption,
   SourceSummary,
+  TableInput,
   TableView,
+  TableWriteResult,
   WriteResult,
 } from '../api/types'
-import type { Source } from '../model'
+import type { Location, RawLocation, Source } from '../model'
 import { ApiError } from '../utils/apiError'
+import { formatMoney } from '../utils/format'
+import { checkFormula, normalizeFormula } from '../utils/formula'
+import { identifierProblem } from '../utils/identifier'
 import { withLatency } from '../utils/latency'
+import { mappingId } from './generate'
 import { getModel } from './store'
-import type { CdmTable, LocationMapping, MemoryModel, Metric } from './types'
+import type { CdmTable, LocationMapping, MatchConfidence, MemoryModel, Metric, MetricBinding, TableColumn } from './types'
+
+const CONFIDENCE_RANK: Record<MatchConfidence, number> = { high: 0, medium: 1 }
 
 function requireSource(model: MemoryModel, sourceId: string): Source {
   const source = model.sources.find(item => item.id === sourceId)
@@ -21,17 +36,33 @@ function requireSource(model: MemoryModel, sourceId: string): Source {
   return source
 }
 
-function mappingFor(model: MemoryModel, sourceId: string, externalId: string): LocationMapping | undefined {
-  return model.locationMappings.find(item => item.source_id === sourceId && item.external_id === externalId)
+/** A raw location has at most one matched row. Suggestions never count as a match. */
+function matchedFor(model: MemoryModel, sourceId: string, externalId: string): LocationMapping | undefined {
+  return model.locationMappings.find(
+    item => item.status === 'matched' && item.source_id === sourceId && item.external_id === externalId,
+  )
+}
+
+function suggestionsFor(model: MemoryModel, sourceId: string, externalId: string): MatchSuggestionView[] {
+  return model.locationMappings
+    .filter(item => item.status === 'suggested' && item.source_id === sourceId && item.external_id === externalId)
+    .map(item => ({
+      location_id: item.location_id,
+      location_name: locationName(model, item.location_id),
+      confidence: item.confidence ?? 'medium',
+      signals: [...item.signals],
+    }))
+    .sort((a, b) =>
+      CONFIDENCE_RANK[a.confidence] - CONFIDENCE_RANK[b.confidence] || a.location_name.localeCompare(b.location_name),
+    )
 }
 
 function sourceName(model: MemoryModel, sourceId: string): string {
   return model.sources.find(item => item.id === sourceId)?.name ?? sourceId
 }
 
-function locationName(model: MemoryModel, locationId: string | null): string | null {
-  if (!locationId) return null
-  return model.locations.find(item => item.id === locationId)?.name ?? null
+function locationName(model: MemoryModel, locationId: string): string {
+  return model.locations.find(item => item.id === locationId)?.name ?? locationId
 }
 
 function rawName(model: MemoryModel, sourceId: string, externalId: string): string {
@@ -59,15 +90,32 @@ function refreshSentence(tables: CdmTable[]): string | null {
   return `${tables.length} ${noun} on the next refresh: ${names}.`
 }
 
+/** Locations that now have more than one raw location from this source counted toward them. */
+function doubleCountSentence(model: MemoryModel, source: Source, locationIds: string[]): string | null {
+  const doubled = [...new Set(locationIds)].filter(locationId =>
+    model.locationMappings.filter(
+      item => item.status === 'matched' && item.source_id === source.id && item.location_id === locationId,
+    ).length > 1,
+  )
+  if (doubled.length === 0) return null
+  if (doubled.length === 1) {
+    return `${locationName(model, doubled[0])} now has more than one ${source.name} raw location matched, so their sales add together. Check it is not counted twice.`
+  }
+  return `${doubled.length} locations now have more than one ${source.name} raw location matched, so their sales add together. Check they are not counted twice.`
+}
+
 function summarizeSource(model: MemoryModel, source: Source): SourceSummary {
   let matched = 0
   let suggested = 0
-  let unmatched = 0
+  let highConfidence = 0
   for (const raw of source.raw_locations) {
-    const status = mappingFor(model, source.id, raw.external_id)?.status
-    if (status === 'matched') matched += 1
-    else if (status === 'suggested') suggested += 1
-    else unmatched += 1
+    if (matchedFor(model, source.id, raw.external_id)) {
+      matched += 1
+      continue
+    }
+    const suggestions = suggestionsFor(model, source.id, raw.external_id)
+    if (suggestions.length > 0) suggested += 1
+    if (suggestions.filter(item => item.confidence === 'high').length === 1) highConfidence += 1
   }
   return {
     id: source.id,
@@ -81,9 +129,32 @@ function summarizeSource(model: MemoryModel, source: Source): SourceSummary {
     locations_total: source.locations_total,
     raw_location_count: source.raw_locations.length,
     matched_count: matched,
+    unmatched_count: source.raw_locations.length - matched,
     suggested_count: suggested,
-    unmatched_count: unmatched,
+    high_confidence_count: highConfidence,
     metric_count: metricsForSource(model, source.id).length,
+  }
+}
+
+function toRawLocationView(model: MemoryModel, source: Source, raw: RawLocation): RawLocationView {
+  const match = matchedFor(model, source.id, raw.external_id)
+  const suggestions = suggestionsFor(model, source.id, raw.external_id)
+  return {
+    external_id: raw.external_id,
+    name: raw.name,
+    address: raw.address,
+    last_30d_sales: raw.last_30d_sales,
+    last_30d_orders: raw.last_30d_orders,
+    status: match ? 'matched' : suggestions.length > 0 ? 'suggested' : 'unmatched',
+    match: match
+      ? {
+          id: match.id,
+          location_id: match.location_id,
+          location_name: locationName(model, match.location_id),
+          confidence: match.confidence,
+        }
+      : null,
+    suggestions,
   }
 }
 
@@ -93,17 +164,25 @@ function toMetricView(model: MemoryModel, metric: Metric): MetricView {
     name: metric.name,
     description: metric.description,
     status: metric.status,
-    bindings: metric.bindings.map(binding => ({
-      source_id: binding.source_id,
-      source_name: sourceName(model, binding.source_id),
-      formula: binding.formula,
-    })),
+    bindings: metric.bindings.map(binding => {
+      const source = requireSource(model, binding.source_id)
+      return {
+        source_id: source.id,
+        source_name: source.name,
+        system_type: source.system_type,
+        formula: binding.formula,
+      }
+    }),
     versions: metric.versions.map(version => ({
       version: version.version,
       changed_at: version.changed_at,
       note: version.note,
     })),
-    tables: tablesForMetrics(model, new Set([metric.id])).map(table => ({ id: table.id, name: table.name })),
+    tables: tablesForMetrics(model, new Set([metric.id])).map(table => ({
+      id: table.id,
+      name: table.name,
+      columns: table.columns.filter(column => column.metric_id === metric.id).map(column => column.name),
+    })),
   }
 }
 
@@ -139,14 +218,13 @@ export function listLocationRows(): Promise<LocationRow[]> {
       is_active: location.is_active,
       closed_at: location.closed_at,
       mappings: model.locationMappings
-        .filter(mapping => mapping.location_id === location.id && mapping.status !== 'unmatched')
+        .filter(mapping => mapping.status === 'matched' && mapping.location_id === location.id)
         .map(mapping => ({
           id: mapping.id,
           source_id: mapping.source_id,
           source_name: sourceName(model, mapping.source_id),
           external_id: mapping.external_id,
           raw_name: rawName(model, mapping.source_id, mapping.external_id),
-          status: mapping.status,
           confidence: mapping.confidence,
         })),
     }))
@@ -162,6 +240,7 @@ export function listLocationOptions(): Promise<LocationOption[]> {
         name: location.name,
         city: location.city,
         state: location.state,
+        full_address: `${location.address}, ${location.city}, ${location.state}`,
         is_active: location.is_active,
       }))
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -181,10 +260,10 @@ export function getSourceDetail(sourceId: string): Promise<SourceDetail> {
     const source = requireSource(model, sourceId)
     const summary = summarizeSource(model, source)
     const metrics = metricsForSource(model, source.id)
-    const unmatchedSales = source.raw_locations.reduce((sum, raw) => {
-      const status = mappingFor(model, source.id, raw.external_id)?.status
-      return status === 'matched' ? sum : sum + raw.last_30d_sales
-    }, 0)
+    const unmatchedSales = source.raw_locations.reduce(
+      (sum, raw) => (matchedFor(model, source.id, raw.external_id) ? sum : sum + raw.last_30d_sales),
+      0,
+    )
     return {
       ...summary,
       description: source.description,
@@ -192,26 +271,22 @@ export function getSourceDetail(sourceId: string): Promise<SourceDetail> {
       unmatched_sales: unmatchedSales,
       metrics: metrics.map(metric => ({ id: metric.id, name: metric.name })),
       tables: tablesFedBySource(model, source.id).map(table => ({ id: table.id, name: table.name })),
-      raw_locations: source.raw_locations.map(raw => {
-        const mapping = mappingFor(model, source.id, raw.external_id)
-        return {
-          external_id: raw.external_id,
-          name: raw.name,
-          address: raw.address,
-          last_30d_sales: raw.last_30d_sales,
-          last_30d_orders: raw.last_30d_orders,
-          mapping: mapping
-            ? {
-                id: mapping.id,
-                status: mapping.status,
-                location_id: mapping.location_id,
-                location_name: locationName(model, mapping.location_id),
-                confidence: mapping.confidence,
-              }
-            : null,
-        }
-      }),
+      raw_locations: source.raw_locations.map(raw => toRawLocationView(model, source, raw)),
     }
+  })
+}
+
+export function listSourceOptions(): Promise<SourceOption[]> {
+  return withLatency(() => {
+    const model = getModel()
+    return model.sources.map(source => ({
+      id: source.id,
+      name: source.name,
+      system_type: source.system_type,
+      status: source.status,
+      status_reason: source.status_reason,
+      columns_available: [...source.columns_available],
+    }))
   })
 }
 
@@ -264,82 +339,385 @@ export function getDashboard(): Promise<DashboardSnapshot> {
   })
 }
 
-export function assignMapping(input: AssignMappingInput): Promise<WriteResult> {
-  return withLatency(() => {
-    const model = getModel()
-    if (!input.location_id) throw new ApiError('Choose a location to map this raw location to.')
-    const source = requireSource(model, input.source_id)
-    const raw = source.raw_locations.find(item => item.external_id === input.external_id)
-    if (!raw) throw new ApiError('That raw location is not on this source.')
-    const location = model.locations.find(item => item.id === input.location_id)
-    if (!location) throw new ApiError('That location does not exist.')
+interface PlannedMatch {
+  raw: RawLocation
+  location: Location
+  suggestion: LocationMapping | undefined
+}
 
-    const existing = mappingFor(model, source.id, raw.external_id)
-    if (existing?.status === 'matched' && existing.location_id === location.id) {
-      throw new ApiError(`${raw.name} is already matched to ${location.name}.`)
-    }
+/** Checks one match without changing anything. Throws a message a person can act on. */
+function planMatch(model: MemoryModel, source: Source, externalId: string, locationId: string): PlannedMatch {
+  const raw = source.raw_locations.find(item => item.external_id === externalId)
+  if (!raw) throw new ApiError(`${externalId} is not a raw location on ${source.name}.`)
+  if (!locationId) throw new ApiError(`Choose a location for ${raw.name}.`)
+  const location = model.locations.find(item => item.id === locationId)
+  if (!location) throw new ApiError(`The location chosen for ${raw.name} does not exist.`)
 
-    const previousLocation = existing?.location_id
-      ? model.locations.find(item => item.id === existing.location_id)
-      : undefined
-    const previousStatus = existing?.status
+  const existing = matchedFor(model, source.id, raw.external_id)
+  if (existing) {
+    const current = locationName(model, existing.location_id)
+    if (existing.location_id === location.id) throw new ApiError(`${raw.name} is already matched to ${current}.`)
+    throw new ApiError(
+      `${raw.name} is already matched to ${current}. Unmatch it first to match it to ${location.name}.`,
+    )
+  }
 
-    if (existing) {
-      existing.location_id = location.id
-      existing.status = 'matched'
-      existing.confidence = null
-    } else {
-      model.locationMappings.push({
-        id: `${source.id}:${raw.external_id}`,
-        source_id: source.id,
-        external_id: raw.external_id,
-        location_id: location.id,
-        status: 'matched',
-        confidence: null,
-      })
-    }
+  const suggestion = model.locationMappings.find(
+    item => item.id === mappingId(source.id, raw.external_id, location.id) && item.status === 'suggested',
+  )
+  return { raw, location, suggestion }
+}
 
-    let primary: string
-    if (previousStatus === 'matched' && previousLocation && previousLocation.id !== location.id) {
-      primary = `Moved ${raw.name} in ${source.name} from ${previousLocation.name} to ${location.name}. Sales now count toward ${location.name} instead of ${previousLocation.name}.`
-    } else if (previousStatus === 'suggested' && previousLocation?.id === location.id) {
-      primary = `Confirmed ${raw.name} in ${source.name} as ${location.name}. Sales from this raw location now count toward ${location.name}.`
-    } else {
-      primary = `Matched ${raw.name} in ${source.name} to ${location.name}. Sales from this raw location now count toward ${location.name}.`
-    }
-
-    const effects = [primary]
-    const downstream = refreshSentence(tablesFedBySource(model, source.id))
-    if (downstream) effects.push(downstream)
-    return { effects }
+function applyMatch(model: MemoryModel, source: Source, plan: PlannedMatch): void {
+  if (plan.suggestion) {
+    plan.suggestion.status = 'matched'
+    return
+  }
+  model.locationMappings.push({
+    id: mappingId(source.id, plan.raw.external_id, plan.location.id),
+    source_id: source.id,
+    external_id: plan.raw.external_id,
+    location_id: plan.location.id,
+    status: 'matched',
+    confidence: null,
+    signals: [],
   })
 }
 
-export function removeMapping(mappingId: string): Promise<WriteResult> {
+function compact(sentences: (string | null)[]): string[] {
+  return sentences.filter((sentence): sentence is string => sentence !== null).slice(0, 3)
+}
+
+export function assignMapping(input: AssignMappingInput): Promise<WriteResult> {
   return withLatency(() => {
     const model = getModel()
-    const mapping = model.locationMappings.find(item => item.id === mappingId)
-    if (!mapping) throw new ApiError('That match does not exist.')
-    if (!mapping.location_id || mapping.status === 'unmatched') {
-      throw new ApiError('That raw location is not matched to a location.')
+    const source = requireSource(model, input.source_id)
+    const plan = planMatch(model, source, input.external_id, input.location_id)
+    applyMatch(model, source, plan)
+
+    return {
+      effects: compact([
+        `Matched ${plan.raw.name} in ${source.name} to ${plan.location.name}. ${formatMoney(plan.raw.last_30d_sales)} in last-30-day sales now counts toward ${plan.location.name}.`,
+        doubleCountSentence(model, source, [plan.location.id]),
+        refreshSentence(tablesFedBySource(model, source.id)),
+      ]),
     }
+  })
+}
+
+/** All or nothing: if any row fails its precondition, no row is matched. */
+export function bulkAssignMappings(input: BulkAssignMappingInput): Promise<WriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    const source = requireSource(model, input.source_id)
+    if (input.matches.length === 0) throw new ApiError('Select at least one raw location to match.')
+
+    const seen = new Set<string>()
+    const plans: PlannedMatch[] = []
+    const failures: string[] = []
+    for (const item of input.matches) {
+      if (seen.has(item.external_id)) {
+        failures.push(`${rawName(model, source.id, item.external_id)} was selected twice.`)
+        continue
+      }
+      seen.add(item.external_id)
+      try {
+        plans.push(planMatch(model, source, item.external_id, item.location_id))
+      } catch (err) {
+        failures.push(err instanceof Error ? err.message : 'A row could not be matched.')
+      }
+    }
+    if (failures.length > 0) {
+      const more = failures.length > 1 ? ` ${failures.length - 1} more row${failures.length === 2 ? '' : 's'} also failed.` : ''
+      throw new ApiError(`Nothing was matched. ${failures[0]}${more}`)
+    }
+
+    for (const plan of plans) applyMatch(model, source, plan)
+
+    const sales = plans.reduce((sum, plan) => sum + plan.raw.last_30d_sales, 0)
+    const noun = plans.length === 1 ? 'raw location' : 'raw locations'
+    const notHigh = plans.filter(plan => plan.suggestion?.confidence !== 'high').length
+    return {
+      effects: compact([
+        `Matched ${plans.length} ${noun} in ${source.name}. ${formatMoney(sales)} in last-30-day sales now counts toward their locations.`,
+        doubleCountSentence(model, source, plans.map(plan => plan.location.id)),
+        refreshSentence(tablesFedBySource(model, source.id)),
+        notHigh > 0
+          ? `${notHigh} of them did not follow a high-confidence suggestion. Unmatch any that are wrong.`
+          : null,
+      ]),
+    }
+  })
+}
+
+export function removeMapping(id: string): Promise<WriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    const index = model.locationMappings.findIndex(item => item.id === id)
+    const mapping = model.locationMappings[index]
+    if (!mapping) throw new ApiError('That match does not exist.')
+    if (mapping.status !== 'matched') throw new ApiError('That raw location is not matched to a location.')
 
     const source = requireSource(model, mapping.source_id)
     const name = rawName(model, mapping.source_id, mapping.external_id)
-    const location = locationName(model, mapping.location_id) ?? 'that location'
-    const wasMatched = mapping.status === 'matched'
+    const location = locationName(model, mapping.location_id)
 
-    mapping.location_id = null
-    mapping.status = 'unmatched'
-    mapping.confidence = null
+    if (mapping.confidence) mapping.status = 'suggested'
+    else model.locationMappings.splice(index, 1)
 
-    const effects = [
-      wasMatched
-        ? `Removed the ${source.name} match for ${name} from ${location}. Those sales will not be counted until it is matched again.`
-        : `Cleared the suggested match from ${name} in ${source.name} to ${location}.`,
-    ]
-    const downstream = refreshSentence(tablesFedBySource(model, source.id))
-    if (downstream) effects.push(downstream)
-    return { effects }
+    return {
+      effects: compact([
+        `Removed the ${source.name} match for ${name} from ${location}. Those sales will not be counted until it is matched again.`,
+        mapping.confidence ? `It is back on ${source.name} as a ${mapping.confidence}-confidence suggestion.` : null,
+        refreshSentence(tablesFedBySource(model, source.id)),
+      ]),
+    }
+  })
+}
+
+function listNames(names: string[]): string {
+  if (names.length <= 1) return names.join('')
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+/** Checks a metric write against the model. Throws the first problem a person has to fix. */
+function planMetric(model: MemoryModel, input: MetricInput, metricId: string | null): Omit<Metric, 'id' | 'status' | 'versions'> {
+  const name = input.name.trim().replace(/\s+/g, ' ')
+  if (!name) throw new ApiError('Give the metric a name.')
+  const taken = model.metrics.find(
+    metric => metric.id !== metricId && metric.name.toLowerCase() === name.toLowerCase(),
+  )
+  if (taken) throw new ApiError(`A metric named ${taken.name} already exists. Choose another name.`)
+  if (input.bindings.length === 0) throw new ApiError('Select at least one source for this metric.')
+
+  const seen = new Set<string>()
+  const bindings: MetricBinding[] = input.bindings.map((binding: MetricBindingInput) => {
+    const source = requireSource(model, binding.source_id)
+    if (seen.has(source.id)) throw new ApiError(`${source.name} was selected twice.`)
+    seen.add(source.id)
+    const formula = normalizeFormula(binding.formula)
+    if (!formula) throw new ApiError(`Write a formula for ${source.name}.`)
+    const check = checkFormula(formula, source.columns_available)
+    if (check.unknown.length > 0) {
+      const noun = check.unknown.length === 1 ? 'a column' : 'columns'
+      throw new ApiError(`The ${source.name} formula uses ${check.unknown.join(', ')}, which ${source.name} does not have as ${noun}.`)
+    }
+    if (check.syntaxError) throw new ApiError(`The ${source.name} formula cannot be read. ${check.syntaxError}`)
+    if (check.columns.length === 0) throw new ApiError(`The ${source.name} formula must use at least one ${source.name} column.`)
+    return { source_id: source.id, formula }
+  })
+
+  return { name, description: input.description.trim(), bindings }
+}
+
+function metricIdFor(model: MemoryModel, name: string): string {
+  const base = `met_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'metric'}`
+  let id = base
+  for (let n = 2; model.metrics.some(metric => metric.id === id); n += 1) id = `${base}_${n}`
+  return id
+}
+
+/** One sentence per kind of change, in the order a reviewer would read them. */
+function describeMetricChanges(model: MemoryModel, before: Metric, after: Omit<Metric, 'id' | 'status' | 'versions'>): string[] {
+  const changes: string[] = []
+  if (before.name !== after.name) changes.push(`Renamed from ${before.name}.`)
+  const previous = new Map(before.bindings.map(binding => [binding.source_id, binding.formula]))
+  const next = new Map(after.bindings.map(binding => [binding.source_id, binding.formula]))
+  const added = after.bindings.filter(binding => !previous.has(binding.source_id)).map(binding => sourceName(model, binding.source_id))
+  const removed = before.bindings.filter(binding => !next.has(binding.source_id)).map(binding => sourceName(model, binding.source_id))
+  const changed = after.bindings
+    .filter(binding => previous.has(binding.source_id) && previous.get(binding.source_id) !== binding.formula)
+    .map(binding => sourceName(model, binding.source_id))
+  if (changed.length > 0) changes.push(`Formula changed on ${listNames(changed)}.`)
+  if (added.length > 0) changes.push(`Now also computed from ${listNames(added)}.`)
+  if (removed.length > 0) changes.push(`No longer computed from ${listNames(removed)}.`)
+  if (before.description !== after.description) changes.push('Description updated.')
+  return changes
+}
+
+export function createMetric(input: MetricInput): Promise<MetricWriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    const plan = planMetric(model, input, null)
+    const metric: Metric = {
+      id: metricIdFor(model, plan.name),
+      status: 'active',
+      ...plan,
+      versions: [{ version: 1, bindings: plan.bindings.map(binding => ({ ...binding })), changed_at: new Date().toISOString(), note: 'Created.' }],
+    }
+    model.metrics.push(metric)
+    const sources = listNames(plan.bindings.map(binding => sourceName(model, binding.source_id)))
+    return {
+      metric_id: metric.id,
+      effects: [
+        `Created ${metric.name}, computed from ${sources}.`,
+        'No table uses it yet. Add it to a table to reach a dashboard.',
+      ],
+    }
+  })
+}
+
+export function updateMetric(metricId: string, input: MetricInput): Promise<MetricWriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    const metric = model.metrics.find(item => item.id === metricId)
+    if (!metric) throw new ApiError('That metric does not exist. It may have been deleted.')
+    const plan = planMetric(model, input, metric.id)
+    const changes = describeMetricChanges(model, metric, plan)
+    if (changes.length === 0) throw new ApiError('Nothing changed. Edit the name, a source or a formula before saving.')
+
+    const version = (metric.versions[metric.versions.length - 1]?.version ?? 0) + 1
+    const reason = input.note?.trim()
+    Object.assign(metric, plan)
+    metric.versions.push({
+      version,
+      bindings: plan.bindings.map(binding => ({ ...binding })),
+      changed_at: new Date().toISOString(),
+      note: reason ? `${changes.join(' ')} ${reason}` : changes.join(' '),
+    })
+
+    const formulasMoved = changes.some(change => !change.startsWith('Renamed') && change !== 'Description updated.')
+    return {
+      metric_id: metric.id,
+      effects: compact([
+        `${metric.name} updated to v${version}. ${changes.join(' ')}`,
+        formulasMoved ? refreshSentence(tablesForMetrics(model, new Set([metric.id]))) : null,
+      ]),
+    }
+  })
+}
+
+export function deleteMetric(metricId: string): Promise<WriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    const index = model.metrics.findIndex(item => item.id === metricId)
+    const metric = model.metrics[index]
+    if (!metric) throw new ApiError('That metric does not exist. It may already have been deleted.')
+
+    const affected = tablesForMetrics(model, new Set([metric.id]))
+    const emptied: string[] = []
+    for (const table of affected) {
+      table.columns = table.columns.filter(column => column.metric_id !== metric.id)
+      if (table.columns.length === 0) emptied.push(table.name)
+    }
+    model.metrics.splice(index, 1)
+
+    const noun = affected.length === 1 ? 'table' : 'tables'
+    return {
+      effects: compact([
+        `Deleted ${metric.name}.`,
+        affected.length > 0
+          ? `Its columns were removed from ${affected.length} ${noun}: ${affected.map(table => table.name).join(', ')}. Queries that select them will fail.`
+          : 'No table used it, so nothing downstream changed.',
+        emptied.length > 0 ? `${listNames(emptied)} now ${emptied.length === 1 ? 'has' : 'have'} no columns.` : null,
+      ]),
+    }
+  })
+}
+
+/** Checks a table write against the model. Throws the first problem a person has to fix. */
+function planTable(model: MemoryModel, input: TableInput, tableId: string | null): { name: string; columns: TableColumn[] } {
+  const name = input.name.trim()
+  const nameProblem = identifierProblem(name, 'table')
+  if (nameProblem) throw new ApiError(nameProblem)
+  const taken = model.tables.find(table => table.id !== tableId && table.name.toLowerCase() === name.toLowerCase())
+  if (taken) throw new ApiError(`A table named ${taken.name} already exists. Choose another name.`)
+  if (input.columns.length === 0) throw new ApiError('Add at least one column. A table with no columns cannot be queried.')
+
+  const seen = new Set<string>()
+  const columns = input.columns.map(column => {
+    const columnName = column.name.trim()
+    const problem = identifierProblem(columnName, 'column')
+    if (problem) throw new ApiError(problem)
+    if (seen.has(columnName)) throw new ApiError(`${columnName} is used for more than one column. Column names must be unique.`)
+    seen.add(columnName)
+    if (!model.metrics.some(metric => metric.id === column.metric_id)) {
+      throw new ApiError(`The metric for ${columnName} no longer exists. Pick another metric.`)
+    }
+    return { name: columnName, metric_id: column.metric_id }
+  })
+  return { name, columns }
+}
+
+function tableIdFor(model: MemoryModel, name: string): string {
+  const base = `tbl_${name}`
+  let id = base
+  for (let n = 2; model.tables.some(table => table.id === id); n += 1) id = `${base}_${n}`
+  return id
+}
+
+function metricName(model: MemoryModel, metricId: string): string {
+  return model.metrics.find(metric => metric.id === metricId)?.name ?? metricId
+}
+
+export function createTable(input: TableInput): Promise<TableWriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    const plan = planTable(model, input, null)
+    const table: CdmTable = { id: tableIdFor(model, plan.name), description: '', ...plan }
+    model.tables.push(table)
+    const noun = table.columns.length === 1 ? 'column' : 'columns'
+    return {
+      table_id: table.id,
+      effects: [`Created ${table.name} with ${table.columns.length} ${noun}. Dashboard SQL can select from it on the next refresh.`],
+    }
+  })
+}
+
+export function updateTable(tableId: string, input: TableInput): Promise<TableWriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    const table = model.tables.find(item => item.id === tableId)
+    if (!table) throw new ApiError('That table does not exist. It may have been deleted.')
+    const plan = planTable(model, input, table.id)
+
+    const before = new Map(table.columns.map(column => [column.name, column.metric_id]))
+    const after = new Map(plan.columns.map(column => [column.name, column.metric_id]))
+    const added = plan.columns.filter(column => !before.has(column.name)).map(column => column.name)
+    const removed = table.columns.filter(column => !after.has(column.name)).map(column => column.name)
+    const remapped = plan.columns
+      .filter(column => before.has(column.name) && before.get(column.name) !== column.metric_id)
+      .map(column => `${column.name} now uses ${metricName(model, column.metric_id)}`)
+    const renamed = table.name !== plan.name
+    const reordered = !renamed && added.length === 0 && removed.length === 0 && remapped.length === 0
+      && table.columns.map(column => column.name).join() !== plan.columns.map(column => column.name).join()
+    if (!renamed && added.length === 0 && removed.length === 0 && remapped.length === 0 && !reordered) {
+      throw new ApiError('Nothing changed. Edit the name or a column before saving.')
+    }
+
+    const previousName = table.name
+    table.name = plan.name
+    table.columns = plan.columns
+
+    const changes = [
+      added.length > 0 ? `Added ${listNames(added)}.` : null,
+      remapped.length > 0 ? `${remapped.join('; ')}.` : null,
+      removed.length > 0 ? `Removed ${listNames(removed)}.` : null,
+      reordered ? 'Columns reordered.' : null,
+    ].filter(Boolean).join(' ')
+    return {
+      table_id: table.id,
+      effects: compact([
+        `${table.name} updated.${changes ? ` ${changes}` : ''}`,
+        renamed ? `Renamed from ${previousName}. Dashboard SQL that selects from ${previousName} will fail until it is updated.` : null,
+        removed.length > 0 ? 'Dashboard SQL that selects the removed columns will fail.' : null,
+      ]),
+    }
+  })
+}
+
+export function deleteTable(tableId: string): Promise<WriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    const index = model.tables.findIndex(item => item.id === tableId)
+    const table = model.tables[index]
+    if (!table) throw new ApiError('That table does not exist. It may already have been deleted.')
+    model.tables.splice(index, 1)
+    return {
+      effects: [
+        `Deleted ${table.name}. The metrics it used are unchanged.`,
+        `Dashboard SQL that selects from ${table.name} will fail.`,
+      ],
+    }
   })
 }

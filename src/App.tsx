@@ -7,10 +7,12 @@ import { SetupScreen } from './components/SetupScreen'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { LocationsPage } from './pages/locations/LocationsPage'
 import { MetricDetailPage } from './pages/metrics/MetricDetailPage'
+import { MetricEditorPage } from './pages/metrics/MetricEditorPage'
 import { MetricsPage } from './pages/metrics/MetricsPage'
 import { SourceDetailPage } from './pages/sources/SourceDetailPage'
 import { SourcesPage } from './pages/sources/SourcesPage'
 import { TableDetailPage } from './pages/tables/TableDetailPage'
+import { TableEditorPage } from './pages/tables/TableEditorPage'
 import { TablesPage } from './pages/tables/TablesPage'
 import { errorMessage } from './utils/apiError'
 
@@ -57,9 +59,13 @@ export default function App() {
           <Route path="sources" element={<SourcesPage />} />
           <Route path="sources/:sourceId" element={<SourceDetailPage />} />
           <Route path="metrics" element={<MetricsPage />} />
+          <Route path="metrics/new" element={<MetricEditorPage />} />
           <Route path="metrics/:metricId" element={<MetricDetailPage />} />
+          <Route path="metrics/:metricId/edit" element={<MetricEditorPage />} />
           <Route path="tables" element={<TablesPage />} />
+          <Route path="tables/new" element={<TableEditorPage />} />
           <Route path="tables/:tableId" element={<TableDetailPage />} />
+          <Route path="tables/:tableId/edit" element={<TableEditorPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

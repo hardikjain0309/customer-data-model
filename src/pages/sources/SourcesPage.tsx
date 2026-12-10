@@ -59,8 +59,8 @@ export function SourcesPage() {
                         <ErrorIcon tooltip={locationsUnmatched(source.unmatched_count)} />
                       ) : null}
                     </span>
-                    {source.suggested_count > 0 ? (
-                      <div className="subline">{source.suggested_count} suggested</div>
+                    {source.high_confidence_count > 0 ? (
+                      <div className="subline">{source.high_confidence_count} ready at high confidence</div>
                     ) : null}
                   </td>
                   <td>{source.metric_count}</td>

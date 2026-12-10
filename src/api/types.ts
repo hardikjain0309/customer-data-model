@@ -1,5 +1,7 @@
 import type { SourceStatus, SystemType } from '../model'
-import type { MappingStatus, MetricStatus } from '../mock/types'
+import type { MatchConfidence, MatchSignal, MetricStatus, RawLocationStatus } from '../mock/types'
+
+export type { MatchConfidence, MatchSignal, RawLocationStatus }
 
 export interface WriteResult {
   effects: string[]
@@ -11,14 +13,19 @@ export interface AssignMappingInput {
   location_id: string
 }
 
+export interface BulkAssignMappingInput {
+  source_id: string
+  matches: { external_id: string; location_id: string }[]
+}
+
+/** A matched raw location, as listed under its canonical location. */
 export interface LocationMappingView {
   id: string
   source_id: string
   source_name: string
   external_id: string
   raw_name: string
-  status: MappingStatus
-  confidence: number | null
+  confidence: MatchConfidence | null
 }
 
 export interface LocationRow {
@@ -37,6 +44,8 @@ export interface LocationOption {
   name: string
   city: string
   state: string
+  /** Street, city and state, as one line. */
+  full_address: string
   is_active: boolean
 }
 
@@ -52,9 +61,20 @@ export interface SourceSummary {
   locations_total: number
   raw_location_count: number
   matched_count: number
-  suggested_count: number
+  /** Raw locations with no match. Their sales land nowhere. */
   unmatched_count: number
+  /** Of the unmatched, how many have at least one suggestion. */
+  suggested_count: number
+  /** Of the unmatched, how many have exactly one high-confidence suggestion. */
+  high_confidence_count: number
   metric_count: number
+}
+
+export interface MatchSuggestionView {
+  location_id: string
+  location_name: string
+  confidence: MatchConfidence
+  signals: MatchSignal[]
 }
 
 export interface RawLocationView {
@@ -63,13 +83,15 @@ export interface RawLocationView {
   address: string | null
   last_30d_sales: number
   last_30d_orders: number
-  mapping: {
+  status: RawLocationStatus
+  match: {
     id: string
-    status: MappingStatus
-    location_id: string | null
-    location_name: string | null
-    confidence: number | null
+    location_id: string
+    location_name: string
+    confidence: MatchConfidence | null
   } | null
+  /** Strongest first. Still listed while matched, and come back into play if the match is removed. */
+  suggestions: MatchSuggestionView[]
 }
 
 export interface NamedRef {
@@ -87,10 +109,43 @@ export interface SourceDetail extends SourceSummary {
   raw_locations: RawLocationView[]
 }
 
+/** What the metric editor needs to pick a source and write against it. */
+export interface SourceOption {
+  id: string
+  name: string
+  system_type: SystemType
+  status: SourceStatus
+  status_reason: string
+  columns_available: string[]
+}
+
+export interface MetricBindingInput {
+  source_id: string
+  formula: string
+}
+
+export interface MetricInput {
+  name: string
+  description: string
+  bindings: MetricBindingInput[]
+  /** Why it changed. Kept on the version. Ignored on create. */
+  note?: string
+}
+
+export interface MetricWriteResult extends WriteResult {
+  metric_id: string
+}
+
 export interface MetricBindingView {
   source_id: string
   source_name: string
+  system_type: SystemType
   formula: string
+}
+
+/** A table that uses a metric, with the columns on it that the metric supplies. */
+export interface MetricTableRef extends NamedRef {
+  columns: string[]
 }
 
 export interface MetricVersionView {
@@ -106,13 +161,27 @@ export interface MetricView {
   status: MetricStatus
   bindings: MetricBindingView[]
   versions: MetricVersionView[]
-  tables: NamedRef[]
+  tables: MetricTableRef[]
 }
 
 export interface TableColumnView {
   name: string
   metric_id: string
   metric_name: string | null
+}
+
+export interface TableColumnInput {
+  name: string
+  metric_id: string
+}
+
+export interface TableInput {
+  name: string
+  columns: TableColumnInput[]
+}
+
+export interface TableWriteResult extends WriteResult {
+  table_id: string
 }
 
 export interface TableView {
@@ -128,7 +197,7 @@ export interface DashboardSnapshot {
   active_location_count: number
   source_count: number
   stale_source_count: number
-  /** Sources with at least one raw location that is not matched or suggested. */
+  /** Sources with at least one raw location that is not matched. */
   sources_with_unmatched_count: number
   raw_location_count: number
   matched_count: number

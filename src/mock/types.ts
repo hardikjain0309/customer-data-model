@@ -1,22 +1,29 @@
 import type { Location, Source } from '../model'
 
-/** How sure the model is that a raw location is a canonical location. */
-export type MappingStatus = 'matched' | 'suggested' | 'unmatched'
+export type MatchConfidence = 'high' | 'medium'
+
+/** Which parts of the raw address agreed with the location. */
+export type MatchSignal = 'address' | 'street' | 'city'
 
 /**
- * One raw location on one source, and the canonical location it counts toward.
- * A missing row means the same thing as unmatched: that source's sales for the
- * restaurant do not land anywhere yet.
+ * A link from one raw location on one source to one canonical location.
+ * A raw location can carry many suggestions but at most one matched row.
+ * With no matched row its sales land nowhere.
  */
 export interface LocationMapping {
+  /** `${source_id}:${external_id}:${location_id}`. One row per pair. */
   id: string
   source_id: string
   external_id: string
-  location_id: string | null
-  status: MappingStatus
-  /** 0–1 while status is suggested. Null when a person has mapped or cleared the row. */
-  confidence: number | null
+  location_id: string
+  status: 'matched' | 'suggested'
+  /** Kept when a suggestion is matched, so removing the match restores the suggestion. Null when picked by hand. */
+  confidence: MatchConfidence | null
+  signals: MatchSignal[]
 }
+
+/** Derived per raw location, never stored. */
+export type RawLocationStatus = 'matched' | 'suggested' | 'unmatched'
 
 /** A metric's formula on a single source, written with that source's columns. */
 export interface MetricBinding {

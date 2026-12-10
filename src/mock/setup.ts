@@ -28,7 +28,7 @@ export async function setupAccount(onProgress: (progress: SetupProgress) => void
   await pause(320)
   const sources = await readScaffoldingSources()
 
-  onProgress({ percent: 88, detail: 'Saving sources' })
+  onProgress({ percent: 88, detail: 'Suggesting location matches' })
   await pause(220)
   hydrate(generateInitialModel(locations, sources))
 
