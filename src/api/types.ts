@@ -128,8 +128,10 @@ export interface DashboardSnapshot {
   active_location_count: number
   source_count: number
   stale_source_count: number
+  /** Sources with at least one raw location that is not matched or suggested. */
+  sources_with_unmatched_count: number
   raw_location_count: number
-  mapping_count: number
+  matched_count: number
   metric_count: number
   table_count: number
 }

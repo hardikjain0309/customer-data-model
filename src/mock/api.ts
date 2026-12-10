@@ -255,8 +255,9 @@ export function getDashboard(): Promise<DashboardSnapshot> {
       active_location_count: model.locations.filter(location => location.is_active).length,
       source_count: model.sources.length,
       stale_source_count: model.sources.filter(source => source.status === 'stale').length,
+      sources_with_unmatched_count: model.sources.filter(source => summarizeSource(model, source).unmatched_count > 0).length,
       raw_location_count: model.sources.reduce((sum, source) => sum + source.raw_locations.length, 0),
-      mapping_count: model.locationMappings.filter(mapping => mapping.status === 'matched').length,
+      matched_count: model.locationMappings.filter(mapping => mapping.status === 'matched').length,
       metric_count: model.metrics.length,
       table_count: model.tables.length,
     }
@@ -275,7 +276,7 @@ export function assignMapping(input: AssignMappingInput): Promise<WriteResult> {
 
     const existing = mappingFor(model, source.id, raw.external_id)
     if (existing?.status === 'matched' && existing.location_id === location.id) {
-      throw new ApiError(`${raw.name} is already mapped to ${location.name}.`)
+      throw new ApiError(`${raw.name} is already matched to ${location.name}.`)
     }
 
     const previousLocation = existing?.location_id
@@ -304,7 +305,7 @@ export function assignMapping(input: AssignMappingInput): Promise<WriteResult> {
     } else if (previousStatus === 'suggested' && previousLocation?.id === location.id) {
       primary = `Confirmed ${raw.name} in ${source.name} as ${location.name}. Sales from this raw location now count toward ${location.name}.`
     } else {
-      primary = `Mapped ${raw.name} in ${source.name} to ${location.name}. Sales from this raw location now count toward ${location.name}.`
+      primary = `Matched ${raw.name} in ${source.name} to ${location.name}. Sales from this raw location now count toward ${location.name}.`
     }
 
     const effects = [primary]
@@ -318,9 +319,9 @@ export function removeMapping(mappingId: string): Promise<WriteResult> {
   return withLatency(() => {
     const model = getModel()
     const mapping = model.locationMappings.find(item => item.id === mappingId)
-    if (!mapping) throw new ApiError('That mapping does not exist.')
+    if (!mapping) throw new ApiError('That match does not exist.')
     if (!mapping.location_id || mapping.status === 'unmatched') {
-      throw new ApiError('That raw location is not mapped to a location.')
+      throw new ApiError('That raw location is not matched to a location.')
     }
 
     const source = requireSource(model, mapping.source_id)
@@ -334,7 +335,7 @@ export function removeMapping(mappingId: string): Promise<WriteResult> {
 
     const effects = [
       wasMatched
-        ? `Removed the ${source.name} mapping for ${name} from ${location}. Those sales will not be counted until it is mapped again.`
+        ? `Removed the ${source.name} match for ${name} from ${location}. Those sales will not be counted until it is matched again.`
         : `Cleared the suggested match from ${name} in ${source.name} to ${location}.`,
     ]
     const downstream = refreshSentence(tablesFedBySource(model, source.id))

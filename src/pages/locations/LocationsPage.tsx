@@ -33,7 +33,7 @@ export function LocationsPage() {
     <main className="content">
       <PageHeader
         title="Locations"
-        subtitle="Canonical restaurants. Remove a mapping here. Change it from the source it came from."
+        subtitle="Canonical restaurants. Remove a match here. Change it from the source it came from."
       />
       <EffectNote effects={effects} />
       {actionError ? <ErrorState message={actionError} /> : null}
@@ -47,7 +47,7 @@ export function LocationsPage() {
                 <th scope="col">Location</th>
                 <th scope="col">City</th>
                 <th scope="col">Status</th>
-                <th scope="col">Mapped raw locations</th>
+                <th scope="col">Matched raw locations</th>
               </tr>
             </thead>
             <tbody>

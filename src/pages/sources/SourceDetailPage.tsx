@@ -89,7 +89,7 @@ export function SourceDetailPage() {
           <dd>{detail.locations_covered} / {detail.locations_total} locations</dd>
         </div>
         <div>
-          <dt>Mapped</dt>
+          <dt>Matched</dt>
           <dd>
             {detail.matched_count} matched
             {detail.suggested_count > 0 ? ` · ${detail.suggested_count} suggested` : ''}
@@ -135,15 +135,15 @@ export function SourceDetailPage() {
 
       <section>
         <h2>Raw locations</h2>
-        <p className="lede">Map each raw location to a canonical location. Remove a mapping from Locations.</p>
+        <p className="lede">Match each raw location to a canonical location. Remove a match from Locations.</p>
         <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
                 <th scope="col">Raw location</th>
                 <th scope="col">Sales, last 30 days</th>
-                <th scope="col">Mapping</th>
-                <th scope="col">Map to</th>
+                <th scope="col">Match</th>
+                <th scope="col">Match to</th>
               </tr>
             </thead>
             <tbody>
@@ -189,7 +189,7 @@ function RawLocationMapper({
       ? 'Confirm'
       : row.mapping?.location_id
         ? 'Update'
-        : 'Map'
+        : 'Match'
 
   return (
     <tr>
@@ -214,7 +214,7 @@ function RawLocationMapper({
         >
           <select
             value={selected}
-            aria-label={`Map ${row.name}`}
+            aria-label={`Match ${row.name}`}
             disabled={pending}
             onChange={event => setSelected(event.target.value)}
           >

@@ -1,6 +1,9 @@
+import { Link } from 'react-router-dom'
 import { dashboardService } from '../../api'
+import { Alert } from '../../components/Alert'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { PageHeader } from '../../components/PageHeader'
+import { sourcesWithUnmatched } from '../../utils/plural'
 import { useAsync } from '../../utils/useAsync'
 
 export function DashboardPage() {
@@ -21,11 +24,17 @@ export function DashboardPage() {
       </section>
       {!snapshot.data && snapshot.status === 'error' ? <ErrorState message={snapshot.error ?? 'The dashboard could not be loaded.'} /> : null}
       {!snapshot.data && snapshot.status !== 'error' ? <LoadingState label="Loading the model…" /> : null}
+      {snapshot.data && snapshot.data.sources_with_unmatched_count > 0 ? (
+        <Alert>
+          {sourcesWithUnmatched(snapshot.data.sources_with_unmatched_count)}.{' '}
+          <Link to="/sources">Change them here</Link>
+        </Alert>
+      ) : null}
       {snapshot.data ? (
         <dl className="stats">
           <Stat label="Locations" value={snapshot.data.location_count} detail={`${snapshot.data.active_location_count} active`} />
           <Stat label="Sources" value={snapshot.data.source_count} detail={`${snapshot.data.stale_source_count} stale`} />
-          <Stat label="Raw locations" value={snapshot.data.raw_location_count} detail={`${snapshot.data.mapping_count} matched`} />
+          <Stat label="Raw locations" value={snapshot.data.raw_location_count} detail={`${snapshot.data.matched_count} matched`} />
           <Stat label="Metrics" value={snapshot.data.metric_count} detail="Business definitions" />
           <Stat label="Tables" value={snapshot.data.table_count} detail="Datasets" />
         </dl>

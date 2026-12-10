@@ -1,20 +1,29 @@
 import { Link } from 'react-router-dom'
 import { sourcesService } from '../../api'
+import { Alert } from '../../components/Alert'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
+import { ErrorIcon } from '../../components/ErrorIcon'
 import { PageHeader } from '../../components/PageHeader'
 import { SourceStatusPill } from '../../components/StatusPill'
 import { formatSystemType } from '../../utils/format'
+import { locationsUnmatched, sourcesWithUnmatched } from '../../utils/plural'
 import { useAsync } from '../../utils/useAsync'
 
 export function SourcesPage() {
   const sources = useAsync(() => sourcesService.list(), [])
+  const unmatchedSourceCount = sources.data?.filter(source => source.unmatched_count > 0).length ?? 0
 
   return (
     <main className="content">
       <PageHeader
         title="Sources"
-        subtitle="Connected systems. Coverage is days received. Mapped is raw locations tied to a canonical location."
+        subtitle="Connected systems. Coverage is days received. Matched is raw locations tied to a canonical location."
       />
+      {unmatchedSourceCount > 0 ? (
+        <Alert>
+          {sourcesWithUnmatched(unmatchedSourceCount)}. Change them from each source's details page.
+        </Alert>
+      ) : null}
       {!sources.data && sources.status === 'error' ? <ErrorState message={sources.error ?? 'Sources could not be loaded.'} /> : null}
       {!sources.data && sources.status !== 'error' ? <LoadingState label="Loading sources…" /> : null}
       {sources.data ? (
@@ -25,7 +34,7 @@ export function SourcesPage() {
                 <th scope="col">Source</th>
                 <th scope="col">Status</th>
                 <th scope="col">Coverage</th>
-                <th scope="col">Mapped</th>
+                <th scope="col">Matched</th>
                 <th scope="col">Metrics</th>
               </tr>
             </thead>
@@ -44,7 +53,12 @@ export function SourcesPage() {
                   </td>
                   <td>{source.locations_covered} / {source.locations_total}</td>
                   <td>
-                    {source.matched_count} / {source.raw_location_count}
+                    <span className="cell-with-icon">
+                      {source.matched_count} / {source.raw_location_count}
+                      {source.unmatched_count > 0 ? (
+                        <ErrorIcon tooltip={locationsUnmatched(source.unmatched_count)} />
+                      ) : null}
+                    </span>
                     {source.suggested_count > 0 ? (
                       <div className="subline">{source.suggested_count} suggested</div>
                     ) : null}
