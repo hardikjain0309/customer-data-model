@@ -9,6 +9,7 @@ import { LocationsPage } from './pages/locations/LocationsPage'
 import { MetricDetailPage } from './pages/metrics/MetricDetailPage'
 import { MetricEditorPage } from './pages/metrics/MetricEditorPage'
 import { MetricsPage } from './pages/metrics/MetricsPage'
+import { RawLocationMatcherPage } from './pages/sources/RawLocationMatcherPage'
 import { SourceDetailPage } from './pages/sources/SourceDetailPage'
 import { SourcesPage } from './pages/sources/SourcesPage'
 import { TableDetailPage } from './pages/tables/TableDetailPage'
@@ -57,6 +58,7 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="locations" element={<LocationsPage />} />
           <Route path="sources" element={<SourcesPage />} />
+          <Route path="sources/raw-locations" element={<RawLocationMatcherPage />} />
           <Route path="sources/:sourceId" element={<SourceDetailPage />} />
           <Route path="metrics" element={<MetricsPage />} />
           <Route path="metrics/new" element={<MetricEditorPage />} />

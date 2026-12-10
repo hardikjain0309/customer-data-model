@@ -18,6 +18,10 @@ export interface BulkAssignMappingInput {
   matches: { external_id: string; location_id: string }[]
 }
 
+export interface CrossSourceBulkAssignInput {
+  matches: { source_id: string; external_id: string; location_id: string }[]
+}
+
 /** A matched raw location, as listed under its canonical location. */
 export interface LocationMappingView {
   id: string
@@ -97,6 +101,25 @@ export interface RawLocationView {
 export interface NamedRef {
   id: string
   name: string
+}
+
+/** A raw location together with the source it came from. */
+export interface SourcedRawLocationView extends RawLocationView {
+  source_id: string
+  source_name: string
+}
+
+/** What an unmatch would touch on one source. */
+export interface SourceRefs {
+  id: string
+  name: string
+  metrics: NamedRef[]
+  tables: NamedRef[]
+}
+
+export interface RawLocationsOverview {
+  sources: SourceRefs[]
+  rows: SourcedRawLocationView[]
 }
 
 export interface SourceDetail extends SourceSummary {

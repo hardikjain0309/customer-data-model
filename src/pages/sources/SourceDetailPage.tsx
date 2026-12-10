@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { locationsService, sourcesService } from '../../api'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
@@ -14,6 +15,16 @@ export function SourceDetailPage() {
     return sourcesService.get(sourceId)
   }, [sourceId])
   const locations = useAsync(() => locationsService.options(), [])
+  const matcherRows = useMemo(() => {
+    const data = source.data
+    return data ? data.raw_locations.map(row => ({ ...row, source_id: data.id, source_name: data.name })) : []
+  }, [source.data])
+  const matcherSources = useMemo(
+    () => (source.data
+      ? [{ id: source.data.id, name: source.data.name, metrics: source.data.metrics, tables: source.data.tables }]
+      : []),
+    [source.data],
+  )
 
   if (!source.data && source.status === 'error') {
     return (
@@ -104,12 +115,9 @@ export function SourceDetailPage() {
 
       <RawLocationsMatcher
         key={detail.id}
-        sourceId={detail.id}
-        sourceName={detail.name}
-        rows={detail.raw_locations}
+        rows={matcherRows}
+        sources={matcherSources}
         locations={locations.data}
-        metrics={detail.metrics}
-        tables={detail.tables}
         onChanged={source.reload}
       />
     </main>

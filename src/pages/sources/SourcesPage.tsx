@@ -21,7 +21,8 @@ export function SourcesPage() {
       />
       {unmatchedSourceCount > 0 ? (
         <Alert>
-          {sourcesWithUnmatched(unmatchedSourceCount)}. Change them from each source's details page.
+          {sourcesWithUnmatched(unmatchedSourceCount)}. Change them from each source's details page or the{' '}
+          <Link to="/sources/raw-locations">Raw Location Matcher</Link>.
         </Alert>
       ) : null}
       {!sources.data && sources.status === 'error' ? <ErrorState message={sources.error ?? 'Sources could not be loaded.'} /> : null}

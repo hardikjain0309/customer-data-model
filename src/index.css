@@ -155,7 +155,18 @@ section h2 { margin-bottom: 10px; }
   white-space: nowrap;
 }
 
-.matcher-toolbar { margin: 12px 0; }
+.matcher-toolbar { margin: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.matcher-search {
+  font: inherit;
+  font-size: 13px;
+  width: 260px;
+  max-width: 100%;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.matcher-search:focus { outline: 2px solid #1B8A9E; outline-offset: -1px; border-color: transparent; }
 .segmented {
   display: inline-flex;
   flex-wrap: wrap;

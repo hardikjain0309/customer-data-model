@@ -9,6 +9,10 @@ export { tablesService } from './tablesService'
 export type {
   AssignMappingInput,
   BulkAssignMappingInput,
+  CrossSourceBulkAssignInput,
+  RawLocationsOverview,
+  SourcedRawLocationView,
+  SourceRefs,
   DashboardSnapshot,
   LocationOption,
   LocationRow,

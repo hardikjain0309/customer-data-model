@@ -1,6 +1,7 @@
 import type {
   AssignMappingInput,
   BulkAssignMappingInput,
+  CrossSourceBulkAssignInput,
   DashboardSnapshot,
   LocationOption,
   LocationRow,
@@ -9,6 +10,7 @@ import type {
   MetricInput,
   MetricView,
   MetricWriteResult,
+  RawLocationsOverview,
   RawLocationView,
   SourceDetail,
   SourceOption,
@@ -445,6 +447,85 @@ export function bulkAssignMappings(input: BulkAssignMappingInput): Promise<Write
         notHigh > 0
           ? `${notHigh} of them did not follow a high-confidence suggestion. Unmatch any that are wrong.`
           : null,
+      ]),
+    }
+  })
+}
+
+export function listAllRawLocations(): Promise<RawLocationsOverview> {
+  return withLatency(() => {
+    const model = getModel()
+    return {
+      sources: model.sources.map(source => ({
+        id: source.id,
+        name: source.name,
+        metrics: metricsForSource(model, source.id).map(metric => ({ id: metric.id, name: metric.name })),
+        tables: tablesFedBySource(model, source.id).map(table => ({ id: table.id, name: table.name })),
+      })),
+      rows: model.sources.flatMap(source =>
+        source.raw_locations.map(raw => ({
+          ...toRawLocationView(model, source, raw),
+          source_id: source.id,
+          source_name: source.name,
+        })),
+      ),
+    }
+  })
+}
+
+/** All or nothing across every source: if any row fails its precondition, no row is matched. */
+export function bulkAssignAcrossSources(input: CrossSourceBulkAssignInput): Promise<WriteResult> {
+  return withLatency(() => {
+    const model = getModel()
+    if (input.matches.length === 0) throw new ApiError('Select at least one raw location to match.')
+
+    const seen = new Set<string>()
+    const plans: { source: Source; plan: PlannedMatch }[] = []
+    const failures: string[] = []
+    for (const item of input.matches) {
+      const key = `${item.source_id}:${item.external_id}`
+      try {
+        const source = requireSource(model, item.source_id)
+        if (seen.has(key)) {
+          failures.push(`${rawName(model, source.id, item.external_id)} in ${source.name} was selected twice.`)
+          continue
+        }
+        seen.add(key)
+        plans.push({ source, plan: planMatch(model, source, item.external_id, item.location_id) })
+      } catch (err) {
+        failures.push(err instanceof Error ? err.message : 'A row could not be matched.')
+      }
+    }
+    if (failures.length > 0) {
+      const more = failures.length > 1 ? ` ${failures.length - 1} more row${failures.length === 2 ? '' : 's'} also failed.` : ''
+      throw new ApiError(`Nothing was matched. ${failures[0]}${more}`)
+    }
+
+    for (const { source, plan } of plans) applyMatch(model, source, plan)
+
+    const bySource = new Map<string, { source: Source; locationIds: string[] }>()
+    for (const { source, plan } of plans) {
+      const entry = bySource.get(source.id) ?? { source, locationIds: [] }
+      entry.locationIds.push(plan.location.id)
+      bySource.set(source.id, entry)
+    }
+    const sales = plans.reduce((sum, { plan }) => sum + plan.raw.last_30d_sales, 0)
+    const noun = plans.length === 1 ? 'raw location' : 'raw locations'
+    const sourceNames = listNames([...bySource.values()].map(entry => entry.source.name))
+    const doubled = [...bySource.values()]
+      .map(entry => doubleCountSentence(model, entry.source, entry.locationIds))
+      .find(sentence => sentence !== null) ?? null
+    const tables = new Map<string, CdmTable>()
+    for (const sourceId of bySource.keys()) {
+      for (const table of tablesFedBySource(model, sourceId)) tables.set(table.id, table)
+    }
+    const notHigh = plans.filter(({ plan }) => plan.suggestion?.confidence !== 'high').length
+    return {
+      effects: compact([
+        `Matched ${plans.length} ${noun} across ${sourceNames}. ${formatMoney(sales)} in last-30-day sales now counts toward their locations.`,
+        doubled,
+        refreshSentence([...tables.values()]),
+        notHigh > 0 ? `${notHigh} of them did not follow a high-confidence suggestion. Unmatch any that are wrong.` : null,
       ]),
     }
   })
