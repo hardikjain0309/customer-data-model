@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { locationsService, mappingsService } from '../../api'
+import { dashboardService, locationsService, mappingsService } from '../../api'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { ConfirmUnmatchDialog } from '../../components/ConfirmUnmatchDialog'
 import { EffectNote } from '../../components/EffectNote'
@@ -12,6 +12,7 @@ import { useAsync } from '../../utils/useAsync'
 
 export function LocationsPage() {
   const locations = useAsync(() => locationsService.list(), [])
+  const snapshot = useAsync(() => dashboardService.snapshot(), [locations.data])
   const [effects, setEffects] = useState<string[] | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [pendingId, setPendingId] = useState<string | null>(null)
@@ -35,8 +36,12 @@ export function LocationsPage() {
     <main className="content">
       <PageHeader
         title="Locations"
-        subtitle="Canonical restaurants. Unmatch a raw location here. Change its match from the source it came from."
+        subtitle="Canonical restaurants. Unmatch a raw location here. Change its match from the source details or the raw location matcher."
+        actions={<Link className="button-link" to="/locations/raw-locations">Open Raw Location Matcher</Link>}
       />
+      {snapshot.data ? (
+        <MatcherCallout unmatched={snapshot.data.raw_location_count - snapshot.data.matched_count} total={snapshot.data.raw_location_count} />
+      ) : null}
       <EffectNote effects={effects} />
       {actionError ? <ErrorState message={actionError} /> : null}
       {!locations.data && locations.status === 'error' ? <ErrorState message={locations.error ?? 'Locations could not be loaded.'} /> : null}
@@ -104,5 +109,26 @@ export function LocationsPage() {
         </div>
       ) : null}
     </main>
+  )
+}
+
+/** Matching happens across sources in the matcher; this page only shows the result. */
+function MatcherCallout({ unmatched, total }: { unmatched: number; total: number }) {
+  const done = unmatched === 0
+  return (
+    <div className={done ? 'callout callout-done' : 'callout'}>
+      <div>
+        <h2>
+          {done
+            ? 'Every raw location is matched'
+            : `${unmatched} of ${total} raw locations are not matched to a location`}
+        </h2>
+        <p>
+          {done
+            ? 'Review matches across every source at once in the Raw Location Matcher.'
+            : 'Their sales count toward no restaurant. Match them across every source at once, using suggestions ranked by address.'}
+        </p>
+      </div>
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { accountService, type SetupProgress } from './api'
 import { AppShell } from './components/AppShell'
@@ -16,6 +16,11 @@ import { TableDetailPage } from './pages/tables/TableDetailPage'
 import { TableEditorPage } from './pages/tables/TableEditorPage'
 import { TablesPage } from './pages/tables/TablesPage'
 import { errorMessage } from './utils/apiError'
+import { LoadingState } from './components/AsyncState'
+
+const ModelVisualizerPage = lazy(() =>
+  import('./pages/model/ModelVisualizerPage').then(module => ({ default: module.ModelVisualizerPage })),
+)
 
 export default function App() {
   const [progress, setProgress] = useState<SetupProgress>({ percent: 0, detail: 'Starting' })
@@ -57,8 +62,9 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="locations" element={<LocationsPage />} />
+          <Route path="locations/raw-locations" element={<RawLocationMatcherPage parent="locations" />} />
           <Route path="sources" element={<SourcesPage />} />
-          <Route path="sources/raw-locations" element={<RawLocationMatcherPage />} />
+          <Route path="sources/raw-locations" element={<RawLocationMatcherPage parent="sources" />} />
           <Route path="sources/:sourceId" element={<SourceDetailPage />} />
           <Route path="metrics" element={<MetricsPage />} />
           <Route path="metrics/new" element={<MetricEditorPage />} />
@@ -68,6 +74,14 @@ export default function App() {
           <Route path="tables/new" element={<TableEditorPage />} />
           <Route path="tables/:tableId" element={<TableDetailPage />} />
           <Route path="tables/:tableId/edit" element={<TableEditorPage />} />
+          <Route
+            path="model"
+            element={(
+              <Suspense fallback={<main className="content"><LoadingState label="Loading visualizer…" /></main>}>
+                <ModelVisualizerPage />
+              </Suspense>
+            )}
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

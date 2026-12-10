@@ -6,7 +6,8 @@ import { formatMoney } from '../../utils/format'
 import { useAsync } from '../../utils/useAsync'
 import { RawLocationsMatcher } from './RawLocationsMatcher'
 
-export function RawLocationMatcherPage() {
+/** Mounted under both Locations and Sources, so it reads as a sub-page of whichever section opened it. */
+export function RawLocationMatcherPage({ parent }: { parent: 'locations' | 'sources' }) {
   const overview = useAsync(() => mappingsService.overview(), [])
   const locations = useAsync(() => locationsService.options(), [])
 
@@ -20,7 +21,9 @@ export function RawLocationMatcherPage() {
 
   return (
     <main className="content">
-      <Link className="back-link" to="/sources">Sources</Link>
+      {parent === 'locations'
+        ? <Link className="back-link" to="/locations">Locations</Link>
+        : <Link className="back-link" to="/sources">Sources</Link>}
       <PageHeader
         title="Raw Location Matcher"
         subtitle="Every source's raw locations in one place. Pick the location each one belongs to and match many at once, across sources."

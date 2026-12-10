@@ -6,6 +6,7 @@ const NAV = [
   { to: '/sources', label: 'Sources', end: false },
   { to: '/metrics', label: 'Metrics', end: false },
   { to: '/tables', label: 'Tables', end: false },
+  { to: '/model', label: 'Model visualizer', end: false },
 ]
 
 export function AppShell() {
