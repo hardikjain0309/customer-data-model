@@ -30,6 +30,10 @@ export interface LocationMappingView {
   external_id: string
   raw_name: string
   confidence: MatchConfidence | null
+  last_30d_sales: number
+  /** What an unmatch would touch through this mapping's source. */
+  metrics: NamedRef[]
+  tables: NamedRef[]
 }
 
 export interface LocationRow {
@@ -163,6 +167,8 @@ export interface MetricBindingView {
   source_id: string
   source_name: string
   system_type: SystemType
+  source_status: SourceStatus
+  source_status_reason: string
   formula: string
 }
 
@@ -225,5 +231,7 @@ export interface DashboardSnapshot {
   raw_location_count: number
   matched_count: number
   metric_count: number
+  /** Metrics no table has a column for. Nothing downstream can read them. */
+  unreferenced_metric_count: number
   table_count: number
 }

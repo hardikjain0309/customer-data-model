@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { metricsService } from '../../api'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { PageHeader } from '../../components/PageHeader'
-import { MetricStatusPill } from '../../components/StatusPill'
+import { MetricStatusPill, SourceStatusPill } from '../../components/StatusPill'
 import { formatDateTime } from '../../utils/format'
 import { useAsync } from '../../utils/useAsync'
 
@@ -49,6 +49,7 @@ export function MetricDetailPage() {
               <thead>
                 <tr>
                   <th scope="col">Source</th>
+                  <th scope="col">Source status</th>
                   <th scope="col">Formula</th>
                 </tr>
               </thead>
@@ -56,6 +57,10 @@ export function MetricDetailPage() {
                 {detail.bindings.map(binding => (
                   <tr key={binding.source_id}>
                     <td><Link to={`/sources/${binding.source_id}`}>{binding.source_name}</Link></td>
+                    <td>
+                      <SourceStatusPill status={binding.source_status} />
+                      <div className="subline">{binding.source_status_reason}</div>
+                    </td>
                     <td><code className="formula">{binding.formula}</code></td>
                   </tr>
                 ))}

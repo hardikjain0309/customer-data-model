@@ -172,6 +172,8 @@ function toMetricView(model: MemoryModel, metric: Metric): MetricView {
         source_id: source.id,
         source_name: source.name,
         system_type: source.system_type,
+        source_status: source.status,
+        source_status_reason: source.status_reason,
         formula: binding.formula,
       }
     }),
@@ -211,6 +213,10 @@ function toTableView(model: MemoryModel, table: CdmTable): TableView {
 export function listLocationRows(): Promise<LocationRow[]> {
   return withLatency(() => {
     const model = getModel()
+    const refs = new Map(model.sources.map(source => [source.id, {
+      metrics: metricsForSource(model, source.id).map(metric => ({ id: metric.id, name: metric.name })),
+      tables: tablesFedBySource(model, source.id).map(table => ({ id: table.id, name: table.name })),
+    }]))
     return model.locations.map(location => ({
       id: location.id,
       name: location.name,
@@ -228,6 +234,11 @@ export function listLocationRows(): Promise<LocationRow[]> {
           external_id: mapping.external_id,
           raw_name: rawName(model, mapping.source_id, mapping.external_id),
           confidence: mapping.confidence,
+          last_30d_sales: model.sources
+            .find(source => source.id === mapping.source_id)
+            ?.raw_locations.find(raw => raw.external_id === mapping.external_id)?.last_30d_sales ?? 0,
+          metrics: refs.get(mapping.source_id)?.metrics ?? [],
+          tables: refs.get(mapping.source_id)?.tables ?? [],
         })),
     }))
   })
@@ -336,6 +347,7 @@ export function getDashboard(): Promise<DashboardSnapshot> {
       raw_location_count: model.sources.reduce((sum, source) => sum + source.raw_locations.length, 0),
       matched_count: model.locationMappings.filter(mapping => mapping.status === 'matched').length,
       metric_count: model.metrics.length,
+      unreferenced_metric_count: model.metrics.filter(metric => tablesForMetrics(model, new Set([metric.id])).length === 0).length,
       table_count: model.tables.length,
     }
   })
@@ -669,27 +681,41 @@ export function updateMetric(metricId: string, input: MetricInput): Promise<Metr
 }
 
 export function deleteMetric(metricId: string): Promise<WriteResult> {
+  return deleteMetrics([metricId])
+}
+
+/** All or nothing: if any id is unknown, nothing is deleted. Tables lose the columns those metrics supplied. */
+export function deleteMetrics(metricIds: string[]): Promise<WriteResult> {
   return withLatency(() => {
     const model = getModel()
-    const index = model.metrics.findIndex(item => item.id === metricId)
-    const metric = model.metrics[index]
-    if (!metric) throw new ApiError('That metric does not exist. It may already have been deleted.')
+    const ids = new Set(metricIds)
+    if (ids.size === 0) throw new ApiError('Select at least one metric to delete.')
+    const metrics = model.metrics.filter(metric => ids.has(metric.id))
+    if (metrics.length !== ids.size) {
+      const missing = ids.size - metrics.length
+      throw new ApiError(
+        ids.size === 1
+          ? 'That metric does not exist. It may already have been deleted.'
+          : `Nothing was deleted. ${missing} of the selected metrics no longer ${missing === 1 ? 'exists' : 'exist'}. Reload and try again.`,
+      )
+    }
 
-    const affected = tablesForMetrics(model, new Set([metric.id]))
+    const affected = tablesForMetrics(model, ids)
     const emptied: string[] = []
     for (const table of affected) {
-      table.columns = table.columns.filter(column => column.metric_id !== metric.id)
+      table.columns = table.columns.filter(column => !ids.has(column.metric_id))
       if (table.columns.length === 0) emptied.push(table.name)
     }
-    model.metrics.splice(index, 1)
+    model.metrics = model.metrics.filter(metric => !ids.has(metric.id))
 
+    const single = metrics.length === 1
     const noun = affected.length === 1 ? 'table' : 'tables'
     return {
       effects: compact([
-        `Deleted ${metric.name}.`,
+        single ? `Deleted ${metrics[0].name}.` : `Deleted ${metrics.length} metrics: ${listNames(metrics.map(metric => metric.name))}.`,
         affected.length > 0
-          ? `Its columns were removed from ${affected.length} ${noun}: ${affected.map(table => table.name).join(', ')}. Queries that select them will fail.`
-          : 'No table used it, so nothing downstream changed.',
+          ? `${single ? 'Its' : 'Their'} columns were removed from ${affected.length} ${noun}: ${affected.map(table => table.name).join(', ')}. Queries that select them will fail.`
+          : `No table used ${single ? 'it' : 'them'}, so nothing downstream changed.`,
         emptied.length > 0 ? `${listNames(emptied)} now ${emptied.length === 1 ? 'has' : 'have'} no columns.` : null,
       ]),
     }

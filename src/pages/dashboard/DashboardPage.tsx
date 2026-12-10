@@ -3,7 +3,7 @@ import { dashboardService } from '../../api'
 import { Alert } from '../../components/Alert'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { PageHeader } from '../../components/PageHeader'
-import { sourcesWithUnmatched } from '../../utils/plural'
+import { metricsUnreferenced, sourcesWithUnmatched } from '../../utils/plural'
 import { useAsync } from '../../utils/useAsync'
 
 export function DashboardPage() {
@@ -28,6 +28,13 @@ export function DashboardPage() {
         <Alert>
           {sourcesWithUnmatched(snapshot.data.sources_with_unmatched_count)}.{' '}
           <Link to="/sources">Change them here</Link>
+        </Alert>
+      ) : null}
+      {snapshot.data && snapshot.data.unreferenced_metric_count > 0 ? (
+        <Alert>
+          {metricsUnreferenced(snapshot.data.unreferenced_metric_count)}. Refer to them on the{' '}
+          <Link to="/tables">Tables</Link> page or delete them on the{' '}
+          <Link to="/metrics?filter=unreferenced">Metrics</Link> page.
         </Alert>
       ) : null}
       {snapshot.data ? (

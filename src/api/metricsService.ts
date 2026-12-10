@@ -1,4 +1,4 @@
-import { createMetric, deleteMetric, getMetric, listMetrics, updateMetric } from '../mock/api'
+import { createMetric, deleteMetric, deleteMetrics, getMetric, listMetrics, updateMetric } from '../mock/api'
 import type { MetricInput, MetricView, MetricWriteResult, WriteResult } from './types'
 
 export class MetricsService {
@@ -21,6 +21,11 @@ export class MetricsService {
   /** Tables that use the metric lose the columns it supplies. */
   remove(metricId: string): Promise<WriteResult> {
     return deleteMetric(metricId)
+  }
+
+  /** All or nothing. */
+  removeMany(metricIds: string[]): Promise<WriteResult> {
+    return deleteMetrics(metricIds)
   }
 }
 

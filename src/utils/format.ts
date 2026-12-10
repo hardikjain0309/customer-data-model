@@ -39,11 +39,11 @@ export function formatSystemType(type: SystemType): string {
   return SYSTEM_LABELS[type]
 }
 
-/** One label when every source is the same kind of system, otherwise Mixed. */
+/** Each distinct system type once, in the order given. */
 export function formatSystemTypes(types: SystemType[]): string {
   const distinct = [...new Set(types)]
   if (distinct.length === 0) return '—'
-  return distinct.length === 1 ? SYSTEM_LABELS[distinct[0]] : 'Mixed'
+  return distinct.map(type => SYSTEM_LABELS[type]).join(', ')
 }
 
 export function formatCadence(cadence: 'hourly' | 'daily'): string {

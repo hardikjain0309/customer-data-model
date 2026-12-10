@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { locationsService, mappingsService } from '../../api'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
+import { ConfirmUnmatchDialog } from '../../components/ConfirmUnmatchDialog'
 import { EffectNote } from '../../components/EffectNote'
 import { PageHeader } from '../../components/PageHeader'
 import { StatusPill } from '../../components/StatusPill'
@@ -34,7 +35,7 @@ export function LocationsPage() {
     <main className="content">
       <PageHeader
         title="Locations"
-        subtitle="Canonical restaurants. Remove a match here. Change it from the source it came from."
+        subtitle="Canonical restaurants. Unmatch a raw location here. Change its match from the source it came from."
       />
       <EffectNote effects={effects} />
       {actionError ? <ErrorState message={actionError} /> : null}
@@ -81,14 +82,16 @@ export function LocationsPage() {
                                   : 'Picked by hand'}
                               </span>
                             </span>
-                            <button
-                              type="button"
-                              className="button ghost"
-                              disabled={pendingId === mapping.id}
-                              onClick={() => onRemove(mapping.id)}
-                            >
-                              {pendingId === mapping.id ? 'Removing…' : 'Remove'}
-                            </button>
+                            <ConfirmUnmatchDialog
+                              rawName={mapping.raw_name}
+                              locationName={location.name}
+                              sourceName={mapping.source_name}
+                              sales={mapping.last_30d_sales}
+                              metrics={mapping.metrics}
+                              tables={mapping.tables}
+                              disabled={pendingId !== null}
+                              onConfirm={() => onRemove(mapping.id)}
+                            />
                           </li>
                         ))}
                       </ul>
