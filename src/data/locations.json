@@ -1,0 +1,402 @@
+[
+  {
+    "id": "loc_001",
+    "name": "Bellevue Square",
+    "city": "Bellevue",
+    "state": "WA",
+    "address": "100 Oak Ave",
+    "is_active": true,
+    "opened_at": "2020-09-27",
+    "closed_at": null
+  },
+  {
+    "id": "loc_002",
+    "name": "Capitol Hill",
+    "city": "Seattle",
+    "state": "WA",
+    "address": "107 Main St",
+    "is_active": true,
+    "opened_at": "2022-12-21",
+    "closed_at": null
+  },
+  {
+    "id": "loc_003",
+    "name": "Ballard",
+    "city": "Seattle",
+    "state": "WA",
+    "address": "114 Oak Ave",
+    "is_active": true,
+    "opened_at": "2024-12-31",
+    "closed_at": null
+  },
+  {
+    "id": "loc_004",
+    "name": "South Lake Union",
+    "city": "Seattle",
+    "state": "WA",
+    "address": "121 Main St",
+    "is_active": true,
+    "opened_at": "2024-11-12",
+    "closed_at": null
+  },
+  {
+    "id": "loc_005",
+    "name": "University Village",
+    "city": "Seattle",
+    "state": "WA",
+    "address": "128 Pine St",
+    "is_active": true,
+    "opened_at": "2023-05-05",
+    "closed_at": null
+  },
+  {
+    "id": "loc_006",
+    "name": "Kirkland Waterfront",
+    "city": "Kirkland",
+    "state": "WA",
+    "address": "135 Market St",
+    "is_active": true,
+    "opened_at": "2023-09-24",
+    "closed_at": null
+  },
+  {
+    "id": "loc_007",
+    "name": "Redmond Town Center",
+    "city": "Redmond",
+    "state": "WA",
+    "address": "142 Oak Ave",
+    "is_active": true,
+    "opened_at": "2025-03-18",
+    "closed_at": null
+  },
+  {
+    "id": "loc_008",
+    "name": "Tacoma Mall",
+    "city": "Tacoma",
+    "state": "WA",
+    "address": "149 Oak Ave",
+    "is_active": false,
+    "opened_at": "2021-03-26",
+    "closed_at": "2026-09-08"
+  },
+  {
+    "id": "loc_009",
+    "name": "Olympia Westfield",
+    "city": "Olympia",
+    "state": "WA",
+    "address": "156 Oak Ave",
+    "is_active": true,
+    "opened_at": "2021-10-09",
+    "closed_at": null
+  },
+  {
+    "id": "loc_010",
+    "name": "Spokane Riverfront",
+    "city": "Spokane",
+    "state": "WA",
+    "address": "163 Oak Ave",
+    "is_active": true,
+    "opened_at": "2020-12-03",
+    "closed_at": null
+  },
+  {
+    "id": "loc_011",
+    "name": "Portland Pearl District",
+    "city": "Portland",
+    "state": "OR",
+    "address": "170 Market St",
+    "is_active": true,
+    "opened_at": "2020-11-25",
+    "closed_at": null
+  },
+  {
+    "id": "loc_012",
+    "name": "Portland Downtown",
+    "city": "Portland",
+    "state": "OR",
+    "address": "177 Oak Ave",
+    "is_active": true,
+    "opened_at": "2022-12-04",
+    "closed_at": null
+  },
+  {
+    "id": "loc_013",
+    "name": "Portland Hawthorne",
+    "city": "Portland",
+    "state": "OR",
+    "address": "184 Main St",
+    "is_active": true,
+    "opened_at": "2025-08-16",
+    "closed_at": null
+  },
+  {
+    "id": "loc_014",
+    "name": "Beaverton Cedar Hills",
+    "city": "Beaverton",
+    "state": "OR",
+    "address": "191 Broadway",
+    "is_active": true,
+    "opened_at": "2020-11-29",
+    "closed_at": null
+  },
+  {
+    "id": "loc_015",
+    "name": "Lake Oswego",
+    "city": "Lake Oswego",
+    "state": "OR",
+    "address": "198 Main St",
+    "is_active": true,
+    "opened_at": "2024-11-17",
+    "closed_at": null
+  },
+  {
+    "id": "loc_016",
+    "name": "Bend Old Mill",
+    "city": "Bend",
+    "state": "OR",
+    "address": "205 Pine St",
+    "is_active": true,
+    "opened_at": "2026-04-01",
+    "closed_at": null
+  },
+  {
+    "id": "loc_017",
+    "name": "Eugene Oakway",
+    "city": "Eugene",
+    "state": "OR",
+    "address": "212 Pine St",
+    "is_active": true,
+    "opened_at": "2022-04-17",
+    "closed_at": null
+  },
+  {
+    "id": "loc_018",
+    "name": "Salem Keizer Station",
+    "city": "Salem",
+    "state": "OR",
+    "address": "219 Broadway",
+    "is_active": true,
+    "opened_at": "2023-12-02",
+    "closed_at": null
+  },
+  {
+    "id": "loc_019",
+    "name": "San Francisco Marina",
+    "city": "San Francisco",
+    "state": "CA",
+    "address": "226 Market St",
+    "is_active": true,
+    "opened_at": "2020-07-25",
+    "closed_at": null
+  },
+  {
+    "id": "loc_020",
+    "name": "San Francisco Mission",
+    "city": "San Francisco",
+    "state": "CA",
+    "address": "233 Broadway",
+    "is_active": true,
+    "opened_at": "2026-02-04",
+    "closed_at": null
+  },
+  {
+    "id": "loc_021",
+    "name": "Oakland Rockridge",
+    "city": "Oakland",
+    "state": "CA",
+    "address": "240 Market St",
+    "is_active": true,
+    "opened_at": "2024-11-23",
+    "closed_at": null
+  },
+  {
+    "id": "loc_022",
+    "name": "Berkeley Fourth Street",
+    "city": "Berkeley",
+    "state": "CA",
+    "address": "247 Oak Ave",
+    "is_active": true,
+    "opened_at": "2024-09-11",
+    "closed_at": null
+  },
+  {
+    "id": "loc_023",
+    "name": "Palo Alto University Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "address": "254 Broadway",
+    "is_active": true,
+    "opened_at": "2023-06-28",
+    "closed_at": null
+  },
+  {
+    "id": "loc_024",
+    "name": "San Jose Santana Row",
+    "city": "San Jose",
+    "state": "CA",
+    "address": "261 1st Ave",
+    "is_active": true,
+    "opened_at": "2025-10-21",
+    "closed_at": null
+  },
+  {
+    "id": "loc_025",
+    "name": "Walnut Creek Broadway",
+    "city": "Walnut Creek",
+    "state": "CA",
+    "address": "268 1st Ave",
+    "is_active": true,
+    "opened_at": "2022-02-09",
+    "closed_at": null
+  },
+  {
+    "id": "loc_026",
+    "name": "Sacramento Midtown",
+    "city": "Sacramento",
+    "state": "CA",
+    "address": "275 Broadway",
+    "is_active": true,
+    "opened_at": "2024-11-25",
+    "closed_at": null
+  },
+  {
+    "id": "loc_027",
+    "name": "Davis Downtown",
+    "city": "Davis",
+    "state": "CA",
+    "address": "282 Broadway",
+    "is_active": true,
+    "opened_at": "2026-03-06",
+    "closed_at": null
+  },
+  {
+    "id": "loc_028",
+    "name": "Santa Cruz Pacific Ave",
+    "city": "Santa Cruz",
+    "state": "CA",
+    "address": "289 Oak Ave",
+    "is_active": true,
+    "opened_at": "2020-11-21",
+    "closed_at": null
+  },
+  {
+    "id": "loc_029",
+    "name": "Monterey Cannery Row",
+    "city": "Monterey",
+    "state": "CA",
+    "address": "296 1st Ave",
+    "is_active": true,
+    "opened_at": "2022-05-04",
+    "closed_at": null
+  },
+  {
+    "id": "loc_030",
+    "name": "Fresno River Park",
+    "city": "Fresno",
+    "state": "CA",
+    "address": "303 Oak Ave",
+    "is_active": true,
+    "opened_at": "2024-11-20",
+    "closed_at": null
+  },
+  {
+    "id": "loc_031",
+    "name": "Los Angeles Silver Lake",
+    "city": "Los Angeles",
+    "state": "CA",
+    "address": "310 Main St",
+    "is_active": true,
+    "opened_at": "2022-07-10",
+    "closed_at": null
+  },
+  {
+    "id": "loc_032",
+    "name": "Los Angeles Westwood",
+    "city": "Los Angeles",
+    "state": "CA",
+    "address": "317 Market St",
+    "is_active": true,
+    "opened_at": "2021-12-07",
+    "closed_at": null
+  },
+  {
+    "id": "loc_033",
+    "name": "Santa Monica Montana Ave",
+    "city": "Santa Monica",
+    "state": "CA",
+    "address": "324 Pine St",
+    "is_active": true,
+    "opened_at": "2023-11-09",
+    "closed_at": null
+  },
+  {
+    "id": "loc_034",
+    "name": "Pasadena Old Town",
+    "city": "Pasadena",
+    "state": "CA",
+    "address": "331 Oak Ave",
+    "is_active": true,
+    "opened_at": "2023-07-29",
+    "closed_at": null
+  },
+  {
+    "id": "loc_035",
+    "name": "Long Beach Belmont Shore",
+    "city": "Long Beach",
+    "state": "CA",
+    "address": "338 Main St",
+    "is_active": true,
+    "opened_at": "2023-05-26",
+    "closed_at": null
+  },
+  {
+    "id": "loc_036",
+    "name": "Irvine Spectrum",
+    "city": "Irvine",
+    "state": "CA",
+    "address": "345 Broadway",
+    "is_active": true,
+    "opened_at": "2020-11-06",
+    "closed_at": null
+  },
+  {
+    "id": "loc_037",
+    "name": "San Diego Little Italy",
+    "city": "San Diego",
+    "state": "CA",
+    "address": "352 Market St",
+    "is_active": true,
+    "opened_at": "2024-07-21",
+    "closed_at": null
+  },
+  {
+    "id": "loc_038",
+    "name": "San Diego La Jolla",
+    "city": "San Diego",
+    "state": "CA",
+    "address": "359 Market St",
+    "is_active": true,
+    "opened_at": "2026-03-17",
+    "closed_at": null
+  },
+  {
+    "id": "loc_039",
+    "name": "Carlsbad Village",
+    "city": "Carlsbad",
+    "state": "CA",
+    "address": "366 Main St",
+    "is_active": true,
+    "opened_at": "2020-07-02",
+    "closed_at": null
+  },
+  {
+    "id": "loc_040",
+    "name": "Boise Downtown",
+    "city": "Boise",
+    "state": "ID",
+    "address": "373 Pine St",
+    "is_active": true,
+    "opened_at": "2026-10-15",
+    "closed_at": null
+  }
+]

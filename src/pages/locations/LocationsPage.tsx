@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { locationsService, mappingsService } from '../../api'
+import { ErrorState, LoadingState } from '../../components/AsyncState'
+import { EffectNote } from '../../components/EffectNote'
+import { PageHeader } from '../../components/PageHeader'
+import { MappingStatusPill, StatusPill } from '../../components/StatusPill'
+import { errorMessage } from '../../utils/apiError'
+import { useAsync } from '../../utils/useAsync'
+
+export function LocationsPage() {
+  const locations = useAsync(() => locationsService.list(), [])
+  const [effects, setEffects] = useState<string[] | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [pendingId, setPendingId] = useState<string | null>(null)
+
+  async function onRemove(mappingId: string) {
+    setPendingId(mappingId)
+    setActionError(null)
+    try {
+      const result = await mappingsService.remove(mappingId)
+      setEffects(result.effects)
+      locations.reload()
+    } catch (err) {
+      setEffects(null)
+      setActionError(errorMessage(err))
+    } finally {
+      setPendingId(null)
+    }
+  }
+
+  return (
+    <main className="content">
+      <PageHeader
+        title="Locations"
+        subtitle="Canonical restaurants. Remove a mapping here. Change it from the source it came from."
+      />
+      <EffectNote effects={effects} />
+      {actionError ? <ErrorState message={actionError} /> : null}
+      {!locations.data && locations.status === 'error' ? <ErrorState message={locations.error ?? 'Locations could not be loaded.'} /> : null}
+      {!locations.data && locations.status !== 'error' ? <LoadingState label="Loading locations…" /> : null}
+      {locations.data ? (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Location</th>
+                <th scope="col">City</th>
+                <th scope="col">Status</th>
+                <th scope="col">Mapped raw locations</th>
+              </tr>
+            </thead>
+            <tbody>
+              {locations.data.map(location => (
+                <tr key={location.id}>
+                  <td>
+                    <div className="primary-cell">{location.name}</div>
+                    <div className="subline">{location.address}</div>
+                  </td>
+                  <td>{location.city}, {location.state}</td>
+                  <td>
+                    {location.is_active
+                      ? <StatusPill tone="good">Active</StatusPill>
+                      : <StatusPill tone="neutral">Closed</StatusPill>}
+                  </td>
+                  <td>
+                    {location.mappings.length === 0 ? (
+                      <span className="muted">None</span>
+                    ) : (
+                      <ul className="mapping-list">
+                        {location.mappings.map(mapping => (
+                          <li key={mapping.id}>
+                            <span>
+                              <Link to={`/sources/${mapping.source_id}`}>{mapping.source_name}</Link>
+                              {' · '}
+                              {mapping.raw_name}
+                              {' '}
+                              <MappingStatusPill status={mapping.status} confidence={mapping.confidence} />
+                            </span>
+                            <button
+                              type="button"
+                              className="button ghost"
+                              disabled={pendingId === mapping.id}
+                              onClick={() => onRemove(mapping.id)}
+                            >
+                              {pendingId === mapping.id ? 'Removing…' : 'Remove'}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </main>
+  )
+}
