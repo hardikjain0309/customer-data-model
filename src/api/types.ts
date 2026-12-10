@@ -132,8 +132,13 @@ export interface SourceDetail extends SourceSummary {
   /** Last-30-day sales on raw locations that are not matched. */
   unmatched_sales: number
   metrics: NamedRef[]
-  tables: NamedRef[]
+  tables: SourceTableRef[]
   raw_locations: RawLocationView[]
+}
+
+/** A table fed by a source, through the metrics on it that bind to that source. */
+export interface SourceTableRef extends NamedRef {
+  metrics: NamedRef[]
 }
 
 /** What the metric editor needs to pick a source and write against it. */
@@ -197,6 +202,8 @@ export interface TableColumnView {
   name: string
   metric_id: string
   metric_name: string | null
+  /** Sources behind the metric that are stale. Empty when every source is fresh. */
+  stale_sources: NamedRef[]
 }
 
 export interface TableColumnInput {

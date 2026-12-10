@@ -381,6 +381,9 @@ button.danger-solid:hover:not(:disabled) { background: #a40e26; }
 .alert-error { background: #ffebe9; border: 1px solid #ff8182; color: #82071e; }
 .alert-error .error-icon { margin-top: 2px; }
 .alert-error a { color: #82071e; font-weight: 600; }
+.alert-warning { background: #fff8c5; border: 1px solid #d4a72c; color: #7d4e00; }
+.alert-warning .error-icon { margin-top: 2px; color: #bf8700; }
+.alert-warning a { color: #7d4e00; font-weight: 600; }
 
 .error-icon { display: block; flex: none; color: #cf222e; }
 .cell-with-icon { display: inline-flex; align-items: center; gap: 6px; }
@@ -577,6 +580,8 @@ tr.clickable.row-checked:hover td { background: #e8f5f8; }
 .column-map a { text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .column-map a:hover { text-decoration: underline; }
 .column-map-arrow { color: #8c959f; }
+.column-map-pill { margin-left: auto; flex: none; border-radius: 99px; }
+.column-map-pill .pill { font-size: 11px; padding: 0 7px; }
 
 .icon-button {
   display: inline-grid;

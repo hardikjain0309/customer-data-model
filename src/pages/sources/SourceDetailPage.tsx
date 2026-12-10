@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { locationsService, sourcesService } from '../../api'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
@@ -108,6 +108,34 @@ export function SourceDetailPage() {
           <ul className="ref-list">
             {detail.metrics.map(metric => (
               <li key={metric.id}><Link to={`/metrics/${metric.id}`}>{metric.name}</Link></li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Referred by tables</h2>
+        {detail.tables.length === 0 ? (
+          <p>
+            {detail.metrics.length === 0
+              ? 'No tables yet. A table refers to this source through a metric that binds to it.'
+              : 'No table uses the metrics above yet.'}
+          </p>
+        ) : (
+          <ul className="ref-list">
+            {detail.tables.map(table => (
+              <li key={table.id}>
+                <Link to={`/tables/${table.id}`}>{table.name}</Link>
+                <span className="subline">
+                  Through{' '}
+                  {table.metrics.map((metric, index) => (
+                    <Fragment key={metric.id}>
+                      {index > 0 ? ', ' : null}
+                      <Link to={`/metrics/${metric.id}`}>{metric.name}</Link>
+                    </Fragment>
+                  ))}
+                </span>
+              </li>
             ))}
           </ul>
         )}

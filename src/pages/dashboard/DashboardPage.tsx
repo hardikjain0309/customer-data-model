@@ -3,7 +3,7 @@ import { dashboardService } from '../../api'
 import { Alert } from '../../components/Alert'
 import { ErrorState, LoadingState } from '../../components/AsyncState'
 import { PageHeader } from '../../components/PageHeader'
-import { metricsUnreferenced, sourcesWithUnmatched } from '../../utils/plural'
+import { metricsUnreferenced, sourcesStale, sourcesWithUnmatched } from '../../utils/plural'
 import { useAsync } from '../../utils/useAsync'
 
 export function DashboardPage() {
@@ -15,13 +15,6 @@ export function DashboardPage() {
         title="Dashboard"
         subtitle="What needs a person across Harbor & Vine Kitchen."
       />
-      <section className="panel">
-        <h2>Pending actions</h2>
-        <p>
-          Unmatched locations, stale sources, and definition changes will be collected here.
-          This overview is built last.
-        </p>
-      </section>
       {!snapshot.data && snapshot.status === 'error' ? <ErrorState message={snapshot.error ?? 'The dashboard could not be loaded.'} /> : null}
       {!snapshot.data && snapshot.status !== 'error' ? <LoadingState label="Loading the model…" /> : null}
       {snapshot.data && snapshot.data.sources_with_unmatched_count > 0 ? (
@@ -30,8 +23,15 @@ export function DashboardPage() {
           <Link to="/sources">Change them here</Link>
         </Alert>
       ) : null}
+      {snapshot.data && snapshot.data.stale_source_count > 0 ? (
+        <Alert tone="warning">
+          {sourcesStale(snapshot.data.stale_source_count)}. Metrics and tables built on{' '}
+          {snapshot.data.stale_source_count === 1 ? 'it' : 'them'} show old numbers.{' '}
+          <Link to="/sources">See which on the Sources page</Link>
+        </Alert>
+      ) : null}
       {snapshot.data && snapshot.data.unreferenced_metric_count > 0 ? (
-        <Alert>
+        <Alert tone="warning">
           {metricsUnreferenced(snapshot.data.unreferenced_metric_count)}. Refer to them on the{' '}
           <Link to="/tables">Tables</Link> page or delete them on the{' '}
           <Link to="/metrics?filter=unreferenced">Metrics</Link> page.

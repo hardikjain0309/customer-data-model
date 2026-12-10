@@ -191,11 +191,18 @@ function toMetricView(model: MemoryModel, metric: Metric): MetricView {
 }
 
 function toTableView(model: MemoryModel, table: CdmTable): TableView {
-  const columns = table.columns.map(column => ({
-    name: column.name,
-    metric_id: column.metric_id,
-    metric_name: model.metrics.find(metric => metric.id === column.metric_id)?.name ?? null,
-  }))
+  const columns = table.columns.map(column => {
+    const metric = model.metrics.find(item => item.id === column.metric_id)
+    return {
+      name: column.name,
+      metric_id: column.metric_id,
+      metric_name: metric?.name ?? null,
+      stale_sources: (metric?.bindings ?? [])
+        .map(binding => requireSource(model, binding.source_id))
+        .filter(source => source.status === 'stale')
+        .map(source => ({ id: source.id, name: source.name })),
+    }
+  })
   const sourceIds = new Set<string>()
   for (const column of table.columns) {
     const metric = model.metrics.find(item => item.id === column.metric_id)
@@ -283,7 +290,13 @@ export function getSourceDetail(sourceId: string): Promise<SourceDetail> {
       columns_available: [...source.columns_available],
       unmatched_sales: unmatchedSales,
       metrics: metrics.map(metric => ({ id: metric.id, name: metric.name })),
-      tables: tablesFedBySource(model, source.id).map(table => ({ id: table.id, name: table.name })),
+      tables: tablesFedBySource(model, source.id).map(table => ({
+        id: table.id,
+        name: table.name,
+        metrics: metrics
+          .filter(metric => table.columns.some(column => column.metric_id === metric.id))
+          .map(metric => ({ id: metric.id, name: metric.name })),
+      })),
       raw_locations: source.raw_locations.map(raw => toRawLocationView(model, source, raw)),
     }
   })

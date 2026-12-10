@@ -8,6 +8,7 @@ import { ConfirmDeleteTableDialog } from '../../components/ConfirmDeleteTableDia
 import { EffectNote } from '../../components/EffectNote'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
+import { SourceStatusPill } from '../../components/StatusPill'
 import { errorMessage } from '../../utils/apiError'
 import { useAsync } from '../../utils/useAsync'
 
@@ -131,6 +132,15 @@ function TableCard({ table, onEdit, onDelete }: { table: TableView; onEdit: () =
               {column.metric_name
                 ? <Link to={`/metrics/${column.metric_id}`}>{column.metric_name}</Link>
                 : <span className="muted">Missing metric</span>}
+              {column.stale_sources.length > 0 ? (
+                <span
+                  className="tooltip column-map-pill"
+                  tabIndex={0}
+                  data-tooltip={`${column.stale_sources.map(source => source.name).join(', ')} ${column.stale_sources.length === 1 ? 'is' : 'are'} stale`}
+                >
+                  <SourceStatusPill status="stale" />
+                </span>
+              ) : null}
             </li>
           ))}
           {more > 0 ? (
